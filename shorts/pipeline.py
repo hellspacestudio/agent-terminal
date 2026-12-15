@@ -9,6 +9,7 @@ agent (animate.py: rigs, motion, 2D faces, liveliness check) and render.py (stil
 Prints @@progress lines so the dashboard shows how far it is. Free tools only.
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -26,12 +27,10 @@ def run(args, lo=0.15, hi=1.0) -> None:
                          text=True, encoding="utf-8", errors="replace", bufsize=1)
     for line in p.stdout:
         line = line.rstrip()
-        if "Append frame" in line:                      # Blender: "Video append frame N"
-            try:
-                frame = int(line.rsplit(" ", 1)[1])
-                print(f"@@progress {lo + (hi - lo) * min(1.0, frame / FRAMES[0]):.3f}", flush=True)
-            except ValueError:
-                pass
+        m = re.search(r"Append frame (\d+)|[\\/]f(\d{5})\.jpg", line)  # stills / saved frames
+        if m:
+            frame = int(m.group(1) or m.group(2))
+            print(f"@@progress {lo + (hi - lo) * min(1.0, frame / FRAMES[0]):.3f}", flush=True)
         print(line, flush=True)
     if p.wait():
         sys.exit(f"step failed with exit code {p.returncode}: {args[0]}")

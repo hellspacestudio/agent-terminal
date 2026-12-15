@@ -85,6 +85,41 @@
   .alert { border-radius:8px; padding:8px 10px; font-size:13px; }
   .alert.warn { background:#3a3019; border:1px solid var(--accent); }
   .alert.over { background:#4a1d1a; border:2px solid #ff5a4e; font-weight:600; }
+  .box { margin:12px 20px 0; }
+  .box > details { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+  .box summary { cursor:pointer; }
+  .box .hint { color:var(--dim); font-size:13px; margin:8px 0; }
+  .box textarea, .box input[type=text] { width:100%; background:#14171c; color:var(--text); border:1px solid var(--line);
+    border-radius:8px; padding:8px 10px; font:inherit; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { border-radius:0; background:#2a2f38; padding:7px 14px; }
+  .seg button.on { background:var(--accent); color:#111; font-weight:600; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  .go { background:var(--yes); font-weight:600; }
+  .small { padding:5px 10px; font-size:13px; background:#3b4250; }
+  .errs { color:#ff8a80; font-size:13px; } .oks { color:#8fd6a6; font-size:13px; }
+  .item { display:grid; grid-template-columns:1fr auto; gap:6px 10px; padding:8px 0; border-top:1px solid var(--line); font-size:14px; }
+  .item .sub { color:var(--dim); font-size:12px; word-break:break-all; }
+  .item .acts { display:flex; gap:6px; align-items:center; justify-content:flex-end; flex-wrap:wrap; }
+  .item a { color:#8cc4ff; }
+  .st { font-size:12px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; background:#2a2f38; }
+  .st.done, .st.ready { background:#1d3b29; border-color:var(--yes); }
+  .st.failed, .st.needs_signin, .st.error { background:#3e1f1d; border-color:var(--no); }
+  .st.researching, .st.writing, .st.rendering { background:#1f2f3e; border-color:#5fa8e8; }
+  .chars { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; margin-top:10px; }
+  .char { background:#14171c; border:1px solid var(--line); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:6px; }
+  .char .cn { font-weight:600; } .char .role { font-size:13px; white-space:pre-wrap; }
+  .char .file { font-size:12px; color:var(--dim); }
+  .drop { border:2px dashed var(--line); border-radius:10px; padding:18px; text-align:center; color:var(--dim); cursor:pointer; }
+  .drop.over { border-color:var(--accent); color:var(--text); background:#1f1d16; }
+  .rev { font-size:13px; border-top:1px solid var(--line); padding-top:8px; }
+  .rev b { font-size:16px; color:#8fd6a6; } .rev .sub { color:var(--dim); font-size:12px; }
+  .rev.empty { color:var(--dim); }
+  .ser { background:#14171c; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:10px; }
+  .ser .eps { display:flex; flex-direction:column; gap:4px; margin-top:6px; }
+  .ep { display:grid; grid-template-columns:52px 1fr auto; gap:8px; align-items:center; font-size:13px; }
+  .prog { height:6px; background:#2a2f38; border-radius:99px; overflow:hidden; margin-top:3px; }
+  .prog i { display:block; height:100%; background:#5fa8e8; }
 </style>
 </head>
 <body>
@@ -100,6 +135,43 @@
     <p class="hint">What your agents can read through Agent Reach. It only reads; it never posts. Sign-in always
       happens on the platform's own page, in Agent Reach's Chrome window: you type your password there, never here.</p>
     <div id="platList"></div>
+  </details>
+</section>
+<section class="box" id="links">
+  <details id="linksBox">
+    <summary><b>Links</b> <span id="linkSummary">(loading…)</span></summary>
+    <p class="hint">Paste accounts (channels, profiles) or single videos and posts, one or many. Each one gets a note in
+      your vault (Viral Research/Links) and goes to the Writer agent, which researches it and writes your own version.</p>
+    <div class="row"><span class="seg" id="linkKind"><button data-k="account">Accounts</button><button data-k="video" class="on">Videos</button></span>
+      <span class="hint" id="linkKindHint">Videos, Shorts, reels and posts</span></div>
+    <textarea id="linkText" rows="4" placeholder="https://www.youtube.com/shorts/…&#10;https://www.tiktok.com/@someone/video/…"></textarea>
+    <div class="row"><button class="go" id="linkAdd">Add links</button><span id="linkMsg"></span></div>
+    <div id="linkList"></div>
+  </details>
+</section>
+<section class="box" id="characters">
+  <details id="charBox">
+    <summary><b>Characters</b> <span id="charSummary">(loading…)</span></summary>
+    <p class="hint">The 3D models you want in your videos and the role each one plays. Models: .glb (best), .gltf, .fbx, .obj
+      or .blend; add its texture or .bin files with it if it needs them. Saved in characters/ for the whole video project.</p>
+    <div id="charForm">
+      <div class="row"><input type="text" id="charName" placeholder="Name, e.g. The Grave Keeper" maxlength="60"></div>
+      <textarea id="charRole" rows="3" placeholder="Role: who they are in the story, how they act, when they appear"></textarea>
+      <div class="row"><input type="file" id="charFile" multiple accept=".glb,.gltf,.fbx,.obj,.blend,.bin,.png,.jpg,.jpeg,.tga,.webp,.mtl">
+        <button class="go" id="charSave">Add character</button><button class="small" id="charCancel" hidden>Cancel edit</button>
+        <span id="charMsg"></span></div>
+    </div>
+    <div class="chars" id="charList"></div>
+  </details>
+</section>
+<section class="box" id="miniseries">
+  <details id="serBox">
+    <summary><b>Miniseries</b> <span id="serSummary">(loading…)</span></summary>
+    <p class="hint">Drop series bibles here (.md, .txt, .docx or .json). Each one becomes a miniseries: the Writer writes
+      the episodes from it, the Producer renders them, and they show up below as Shorts for your Yes or No.</p>
+    <div class="drop" id="serDrop">Drag and drop series bible files here, or click to choose<input type="file" id="serFile" multiple hidden accept=".md,.markdown,.txt,.docx,.json,.pdf"></div>
+    <div id="serMsg"></div>
+    <div id="serList"></div>
   </details>
 </section>
 <main id="list"><div class="empty">Loading…</div></main>
@@ -160,7 +232,7 @@ function card(v) {
       : el("span", {}, "No credits used yet for this video."),
     worst === "over" ? el("div", { class: "alert over" }, "⛔ Budget reached: credit-using steps for this video are blocked. Raise its budget in credits.toml to continue.")
       : worst === "warn" ? el("div", { class: "alert warn" }, "⚠ Credit use is getting high for this video: it is close to its budget.") : null);
-  const c = el("section", { class: "card" },
+  const c = el("section", { class: "card", id: "card-" + v.name },
     el("div", { class: "vid" }, media),
     el("div", { class: "body" },
       el("div", { class: "top" },
@@ -168,6 +240,7 @@ function card(v) {
         el("span", { class: "badge " + v.status }, LABEL[v.status] || v.status)),
       v.lines.length ? el("details", {}, el("summary", {}, "Narration"), el("ol", {}, v.lines.map(t => el("li", {}, t)))) : null,
       credBox,
+      revenueBox(v.revenue),
       el("div", { class: "buttons" },
         el("button", { class: "yes", onclick: () => decide("approved"), disabled: !v.video || done || busy || v.status === "approved" }, "Yes, upload it"),
         el("button", { class: "no", onclick: () => decide("rejected"), disabled: busy }, "No, redo it")),
@@ -176,6 +249,16 @@ function card(v) {
       err));
   setTimeout(() => thread.scrollTop = thread.scrollHeight);
   return c;
+}
+
+// Revenue: only for posted Shorts; figures come from Metricool (YouTube), never estimated here.
+function revenueBox(r) {
+  if (!r) return null;
+  if (r.state !== "ok") return el("div", { class: "rev empty" }, "💵 " + r.text + (r.updated ? ` (checked ${r.updated})` : ""));
+  const money = new Intl.NumberFormat(undefined, { style: "currency", currency: r.currency || "USD" }).format(r.amount);
+  const per = r.views ? ` · ${new Intl.NumberFormat().format(r.views)} views` : "";
+  return el("div", { class: "rev" }, "💵 ", el("b", {}, money), ` revenue, ${r.from} to ${r.to}${per}`,
+    el("div", { class: "sub" }, `${r.source}, updated ${r.updated}. YouTube only; Metricool reports no TikTok revenue.`));
 }
 
 async function refresh(force) {
@@ -259,6 +342,157 @@ async function platforms(refresh) {
 }
 platforms(true);
 setInterval(platforms, 4000);
+
+// Links: paste accounts or videos; each becomes a vault note and a job for the Writer agent.
+let linkKind = "video", linkSig = "";
+const linkMsg = document.getElementById("linkMsg");
+document.querySelectorAll("#linkKind button").forEach(b => b.onclick = () => {
+  linkKind = b.dataset.k;
+  document.querySelectorAll("#linkKind button").forEach(x => x.classList.toggle("on", x === b));
+  document.getElementById("linkKindHint").textContent = linkKind === "account" ? "Channels, profiles, communities" : "Videos, Shorts, reels and posts";
+});
+document.getElementById("linkAdd").onclick = async () => {
+  const box = document.getElementById("linkText");
+  linkMsg.replaceChildren();
+  try {
+    const r = await api("/links/add", { kind: linkKind, text: box.value });
+    const out = [];
+    if (r.added.length) out.push(el("div", { class: "oks" }, `✓ ${r.added.length} added and queued for the Writer`));
+    for (const e of r.errors) out.push(el("div", { class: "errs" }, `✗ ${e.link}: ${e.error}`));
+    linkMsg.replaceChildren(...out);
+    box.value = r.errors.map(e => e.link).join("\n");     // keep only the ones to fix
+  } catch (e) { linkMsg.replaceChildren(el("div", { class: "errs" }, "✗ " + e.message)); }
+  linkSig = ""; links();
+};
+async function linkAct(path, id, ask) {
+  if (ask && !confirm(ask)) return;
+  try { await api(path, { id }); } catch (e) { alert(e.message); }
+  linkSig = ""; links();
+}
+async function links() {
+  let rows;
+  try { rows = (await api("/links")).links; } catch (e) { document.getElementById("linkSummary").textContent = "(cannot read: " + e.message + ")"; return; }
+  const sig = JSON.stringify(rows); if (sig === linkSig) return; linkSig = sig;
+  const busy = rows.filter(r => !["done", "failed", "needs_signin"].includes(r.status)).length;
+  document.getElementById("linkSummary").textContent = `${rows.length} added` + (busy ? ` · ${busy} in the queue` : "");
+  document.getElementById("linkList").replaceChildren(...rows.map(r => el("div", { class: "item" },
+    el("div", {}, el("div", {}, `${r.platform_name} ${r.kind === "account" ? "account" : "video"}: `, el("a", { href: r.url, target: "_blank", rel: "noopener" }, r.label)),
+      el("div", { class: "sub" }, `added ${r.added} · ${r.detail || ""}`)),
+    el("div", { class: "acts" }, el("span", { class: "st " + r.status }, r.status_label),
+      el("a", { href: r.obsidian, title: r.note }, "Open note"),
+      ["failed", "needs_signin", "done"].includes(r.status) ? el("button", { class: "small", onclick: () => linkAct("/links/retry", r.id, r.status === "done" ? "Research it and write a new version again?" : "") }, r.status === "done" ? "Again" : "Retry") : null,
+      el("button", { class: "small", onclick: () => linkAct("/links/remove", r.id, "Take this link off the list? Its vault note stays.") }, "Remove")))));
+}
+links(); setInterval(links, 4000);
+
+// Characters: 3D model + role description, saved in characters/ (characters.json is what the project reads).
+let editing = null, charSig = "";
+const charMsg = document.getElementById("charMsg");
+function fmtSize(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+function charMode(c) {
+  editing = c ? c.id : null;
+  document.getElementById("charName").value = c ? c.name : "";
+  document.getElementById("charRole").value = c ? c.role : "";
+  document.getElementById("charFile").value = "";
+  document.getElementById("charSave").textContent = c ? "Save changes" : "Add character";
+  document.getElementById("charCancel").hidden = !c;
+  if (c) document.getElementById("charName").focus();
+}
+document.getElementById("charCancel").onclick = () => { charMode(null); charMsg.replaceChildren(); };
+async function upload(id, file) {
+  const r = await fetch(`/characters/upload?id=${encodeURIComponent(id)}&name=${encodeURIComponent(file.name)}`,
+    { method: "POST", headers: { "X-Review-Token": TOKEN }, body: file });
+  const d = await r.json().catch(() => ({ error: "no answer from the dashboard" }));
+  if (!r.ok) throw new Error(d.error || ("error " + r.status));
+  return d;
+}
+document.getElementById("charSave").onclick = async () => {
+  const name = document.getElementById("charName").value, role = document.getElementById("charRole").value;
+  const files = [...document.getElementById("charFile").files];
+  if (!editing && !files.some(f => /\.(glb|gltf|fbx|obj|blend)$/i.test(f.name))) {
+    charMsg.replaceChildren(el("span", { class: "errs" }, "✗ choose the character's 3D model file (.glb, .gltf, .fbx, .obj or .blend)")); return;
+  }
+  const btn = document.getElementById("charSave"); btn.disabled = true;
+  try {
+    const c = (await api(editing ? "/characters/edit" : "/characters/add", { id: editing, name, role })).character;
+    files.sort((a, b) => /\.(glb|gltf|fbx|obj|blend)$/i.test(a.name) ? -1 : 1);
+    for (const f of files) { charMsg.replaceChildren(el("span", { class: "oks" }, `uploading ${f.name} (${fmtSize(f.size)})…`)); await upload(c.id, f); }
+    charMsg.replaceChildren(el("span", { class: "oks" }, `✓ ${c.name} saved`));
+    charMode(null);
+  } catch (e) { charMsg.replaceChildren(el("span", { class: "errs" }, "✗ " + e.message)); }
+  btn.disabled = false; charSig = ""; characters();
+};
+async function characters() {
+  let rows;
+  try { rows = (await api("/characters")).characters; } catch (e) { document.getElementById("charSummary").textContent = "(cannot read: " + e.message + ")"; return; }
+  const sig = JSON.stringify(rows); if (sig === charSig) return; charSig = sig;
+  document.getElementById("charSummary").textContent = rows.length ? `${rows.length} character${rows.length > 1 ? "s" : ""}` : "(none yet)";
+  document.getElementById("charList").replaceChildren(...rows.map(c => el("div", { class: "char" },
+    el("div", { class: "cn" }, c.name),
+    el("div", { class: "file" }, c.model ? `🧊 ${c.model_file} · ${c.format.toUpperCase()} · ${fmtSize(c.size)}` + (c.files.length > 1 ? ` · +${c.files.length - 1} file(s)` : "") : "⚠ no model file yet: Edit and choose one"),
+    el("div", { class: "role" }, c.role),
+    el("div", { class: "row" },
+      el("button", { class: "small", onclick: () => { charMode(c); charMsg.replaceChildren(el("span", { class: "hint" }, "Editing " + c.name + ": choose a file only to replace the model")); } }, "Edit"),
+      el("button", { class: "small", onclick: async () => {
+        if (!confirm(`Remove ${c.name}? Its files move to characters/.removed (not deleted).`)) return;
+        try { await api("/characters/remove", { id: c.id }); } catch (e) { alert(e.message); }
+        charSig = ""; characters(); } }, "Remove")))));
+}
+characters(); setInterval(characters, 5000);
+
+// Miniseries: drop bibles, make episodes, follow each one through writing and rendering.
+const serMsg = document.getElementById("serMsg"), serDrop = document.getElementById("serDrop");
+let serSig = "";
+async function loadBibles(files) {
+  const out = [];
+  serMsg.replaceChildren(el("div", { class: "hint" }, `Reading ${files.length} file(s)…`));
+  for (const f of files) {
+    try {
+      const r = await fetch(`/series/upload?name=${encodeURIComponent(f.name)}`, { method: "POST", headers: { "X-Review-Token": TOKEN }, body: f });
+      const d = await r.json().catch(() => ({ error: f.name + ": no answer from the dashboard" }));
+      if (!r.ok) throw new Error(d.error || ("error " + r.status));
+      out.push(el("div", { class: "oks" }, `✓ ${f.name}: received and loaded as “${d.series.title}” (${d.series.words} words)`));
+    } catch (e) { out.push(el("div", { class: "errs" }, "✗ " + e.message)); }
+    serMsg.replaceChildren(...out);
+  }
+  serSig = ""; miniseries();
+}
+serDrop.onclick = () => document.getElementById("serFile").click();
+document.getElementById("serFile").onchange = e => { loadBibles([...e.target.files]); e.target.value = ""; };
+["dragenter", "dragover"].forEach(t => serDrop.addEventListener(t, e => { e.preventDefault(); serDrop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => serDrop.addEventListener(t, e => { e.preventDefault(); serDrop.classList.remove("over"); }));
+serDrop.addEventListener("drop", e => { const fs = [...e.dataTransfer.files]; if (fs.length) loadBibles(fs); });
+window.addEventListener("dragover", e => e.preventDefault()); window.addEventListener("drop", e => e.preventDefault());
+async function serAct(path, body, ask) {
+  if (ask && !confirm(ask)) return;
+  try { await api(path, body); } catch (e) { alert(e.message); }
+  serSig = ""; miniseries();
+}
+async function miniseries() {
+  let rows;
+  try { rows = (await api("/series")).series; } catch (e) { document.getElementById("serSummary").textContent = "(cannot read: " + e.message + ")"; return; }
+  const sig = JSON.stringify(rows); if (sig === serSig) return; serSig = sig;
+  const eps = rows.flatMap(s => s.episodes), working = eps.filter(e => !["ready", "failed"].includes(e.status)).length;
+  document.getElementById("serSummary").textContent = rows.length ? `${rows.length} series · ${eps.length} episodes` + (working ? ` · ${working} in progress` : "") : "(none yet)";
+  document.getElementById("serList").replaceChildren(...rows.map(s => {
+    const count = el("input", { type: "number", min: 1, max: 12, value: 3, style: "width:64px" });
+    return el("div", { class: "ser" },
+      el("div", { class: "top" }, el("div", {}, el("div", { class: "title" }, s.title),
+        el("div", { class: "name" }, `${s.file} · ${s.words} words · loaded ${s.loaded}`)),
+        el("div", { class: "row" }, count, el("button", { class: "go small", onclick: () => serAct("/series/episodes", { id: s.id, count: +count.value }) }, "Make episodes"),
+          el("button", { class: "small", onclick: () => serAct("/series/remove", { id: s.id }, `Remove “${s.title}”? Episodes already made stay on this page.`) }, "Remove"))),
+      el("details", {}, el("summary", {}, "Bible preview"), el("div", { class: "role" }, s.preview + (s.words > 60 ? " …" : ""))),
+      el("div", { class: "eps" }, s.episodes.length ? s.episodes.map(e => el("div", { class: "ep" },
+        el("span", {}, `Ep ${e.n}`),
+        el("div", {}, el("div", {}, e.title || "(not written yet)"), el("div", { class: "sub" }, e.detail),
+          e.progress != null ? el("div", { class: "prog" }, el("i", { style: `width:${(e.progress * 100).toFixed(0)}%` })) : null),
+        el("div", { class: "acts" }, el("span", { class: "st " + e.status }, e.label + (e.progress != null && e.status === "rendering" ? ` ${(e.progress * 100).toFixed(0)}%` : "")),
+          ["ready", "render_queued", "rendering"].includes(e.status) ? el("a", { href: "#card-" + e.video, onclick: () => { const c = document.getElementById("card-" + e.video); if (c) c.scrollIntoView({ behavior: "smooth" }); } }, "Open") : null,
+          e.status === "failed" ? el("button", { class: "small", onclick: () => serAct("/series/retry", { id: s.id, n: e.n }) }, "Retry") : null)))
+        : el("div", { class: "hint" }, "No episodes yet: choose how many and press Make episodes.")));
+  }));
+}
+miniseries(); setInterval(miniseries, 4000);
 
 // The Auditor: when YouTube blocks or asks for a check, every agent's YouTube requests are paused
 // and this panel says what to do. "I've checked, try again" makes ONE test request; agents resume by themselves.

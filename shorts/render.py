@@ -8,7 +8,8 @@ as sharp 2D text (outline, shadow, a small pop when each chunk appears, key word
 captions would be blurred by the depth of field.
 
 --stills renders one PNG per shot (middle of the shot, half size, no captions) as stillN.png for a quick check.
-Without it, renders short.mp4 with sound.
+Without it, renders every frame to frames/ (a stopped render carries on from there when run again),
+then joins them with the sound into short.mp4.
 """
 import bpy, json, os, sys
 
@@ -104,7 +105,37 @@ if STILLS:
         print(f"Append frame {sh['end']}", flush=True)            # progress for the pipeline
     print(f"STILLS {len(T['shots'])}")
 else:
+    # Two passes, so a stopped render can carry on: 1) every frame is saved as a JPEG in frames/
+    # (frames already there are skipped; a half-written one from a stopped run is removed first),
+    # 2) the frames and the sound are joined into short.mp4, then frames/ is deleted.
+    frames = os.path.join(FOLDER, "frames")
+    os.makedirs(frames, exist_ok=True)
+    for name in os.listdir(frames):
+        if os.path.getsize(os.path.join(frames, name)) == 0:
+            os.remove(os.path.join(frames, name))
+    have = len(os.listdir(frames))
+    print(f"FRAMES {have} of {ed.frame_end - ed.frame_start + 1} already rendered", flush=True)
     r.resolution_percentage = 100
+    try:
+        r.image_settings.media_type = "IMAGE"
+    except (AttributeError, TypeError):
+        pass
+    r.image_settings.file_format, r.image_settings.quality = "JPEG", 95
+    r.use_overwrite, r.use_placeholder = False, True
+    r.filepath = os.path.join(frames, "f#####")
+    bpy.ops.render.render(animation=True, scene=ed.name)
+
+    # pass 2: swap the picture and caption strips for the rendered frames, keep the sound
+    for s in list(out):
+        if s.type != "SOUND":
+            out.remove(s)
+    files = sorted(n for n in os.listdir(frames) if n.endswith(".jpg"))
+    want = ed.frame_end - ed.frame_start + 1
+    if len(files) != want:
+        sys.exit(f"only {len(files)} of {want} frames were rendered")
+    im = out.new_image("frames", os.path.join(frames, files[0]), 1, ed.frame_start)
+    for n in files[1:]:
+        im.elements.append(n)
     try:
         r.image_settings.media_type = "VIDEO"
     except (AttributeError, TypeError):
@@ -113,6 +144,11 @@ else:
     r.ffmpeg.format, r.ffmpeg.codec = "MPEG4", "H264"
     r.ffmpeg.constant_rate_factor = "HIGH"
     r.ffmpeg.audio_codec, r.ffmpeg.audio_bitrate, r.ffmpeg.audio_channels = "AAC", 192, "STEREO"
+    r.use_overwrite, r.use_placeholder = True, False
     r.filepath = os.path.join(FOLDER, "short.mp4")
     bpy.ops.render.render(animation=True, scene=ed.name)
+    if os.path.getsize(r.filepath) > 100000:
+        for n in files:
+            os.remove(os.path.join(frames, n))
+        os.rmdir(frames)
     print(f"RENDERED {r.filepath}")

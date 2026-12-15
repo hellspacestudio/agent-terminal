@@ -32,6 +32,10 @@ from pathlib import Path
 from . import auditor as au
 from . import credits as cr
 from . import platforms as pf
+from . import links as lk
+from . import characters as ch
+from . import series as se
+from . import revenue as rv
 
 PAGE =(Path(__file__).with_name("review.html")).read_text(encoding="utf-8")
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
@@ -155,6 +159,10 @@ class ReviewPage:
                 out.append({"name": f.name, "title": f"(could not read this folder: {exc})", "lines": [],
                             "video": False, "updated": 0, "status": "pending", "messages": [], "schedule": ""})
             out[-1]["credits"] = cr.usage(f.name, cfg, log)
+            try:
+                out[-1]["revenue"] = rv.for_video(load_review(f), out[-1].get("title", ""))
+            except Exception:                         # revenue must never hide a video
+                out[-1]["revenue"] = None
         return out
 
     def _entry(self, f: Path) -> dict:
@@ -234,6 +242,12 @@ class ReviewPage:
                     return self._json(200, s)
                 if path == "/platforms":
                     return self._json(200, {"platforms": pf.status(refresh=params.get("refresh") == "1")})
+                if path == "/links":
+                    return self._json(200, {"links": lk.listing()})
+                if path == "/series":
+                    return self._json(200, {"series": se.listing()})
+                if path == "/characters":
+                    return self._json(200, {"characters": ch.listing()})
                 if path == "/credits":
                     names = [f.name for f in page.videos.glob("*") if f.is_dir() and NAME.match(f.name)]
                     return self._json(200, cr.overview(names))
@@ -265,6 +279,30 @@ class ReviewPage:
             def do_POST(self):
                 if not self._token_ok(self.headers.get("X-Review-Token", "")):
                     return self._json(403, {"error": "this page is out of date: reload it"})
+                if self.path.startswith("/series/upload?"):      # a dropped series bible: raw bytes
+                    from urllib.parse import parse_qs
+                    name = parse_qs(self.path.partition("?")[2]).get("name", [""])[0]
+                    size = int(self.headers.get("Content-Length") or 0)
+                    if size > se.MAX_BYTES:
+                        self.close_connection = True
+                        return self._json(400, {"error": f"{name}: the file is larger than 5 MB; a series bible should be text"})
+                    try:
+                        s = se.add(name, self.rfile.read(size))
+                    except se.BibleError as exc:
+                        return self._json(400, {"error": f"{name}: {exc}"})
+                    page._notes.put(("REVIEW", f"miniseries '{s['title']}' loaded from {name}"))
+                    return self._json(200, {"ok": True, "series": s})
+                if self.path.startswith("/characters/upload?"):   # a model file: raw bytes, can be large
+                    from urllib.parse import parse_qs
+                    q = {k: v[0] for k, v in parse_qs(self.path.partition("?")[2]).items()}
+                    try:
+                        c = ch.add_file(q.get("id", ""), q.get("name", ""), self.rfile,
+                                        int(self.headers.get("Content-Length") or 0))
+                    except ch.CharacterError as exc:
+                        self.close_connection = True              # the unread body is dropped with the connection
+                        return self._json(400, {"error": str(exc)})
+                    page._notes.put(("REVIEW", f"character {c['name']}: {Path(q.get('name', '')).name} uploaded"))
+                    return self._json(200, {"ok": True, "character": c})
                 try:
                     size = int(self.headers.get("Content-Length") or 0)
                     if size > 64 * 1024:
@@ -282,6 +320,48 @@ class ReviewPage:
                     except RuntimeError as exc:
                         return self._json(409, {"error": str(exc)})
                     return self._json(202, {"ok": True, "busy": msg})
+                if self.path.startswith("/links/"):              # Links section: add, retry, remove
+                    try:
+                        if self.path == "/links/add":
+                            r = lk.add(str(body.get("kind", "")), str(body.get("text", "")))
+                            if r["added"]:
+                                page._notes.put(("REVIEW", f"{len(r['added'])} link(s) added and sent to the Writer"))
+                            return self._json(200, r)
+                        if self.path == "/links/retry":
+                            return self._json(200, {"ok": True, "link": lk.retry(str(body.get("id", "")))})
+                        if self.path == "/links/remove":
+                            lk.remove(str(body.get("id", "")))
+                            return self._json(200, {"ok": True})
+                    except ValueError as exc:
+                        return self._json(400, {"error": str(exc)})
+                    except RuntimeError as exc:
+                        return self._json(409, {"error": str(exc)})
+                if self.path.startswith("/series/"):              # Miniseries: make episodes, retry, remove
+                    try:
+                        sid = str(body.get("id", ""))
+                        if self.path == "/series/episodes":
+                            s = se.make_episodes(sid, body.get("count"))
+                            page._notes.put(("REVIEW", f"miniseries '{s['title']}': {body.get('count')} episode(s) sent to the Writer"))
+                            return self._json(200, {"ok": True})
+                        if self.path == "/series/retry":
+                            se.retry_episode(sid, int(body.get("n", 0)))
+                            return self._json(200, {"ok": True})
+                        if self.path == "/series/remove":
+                            se.remove(sid)
+                            return self._json(200, {"ok": True})
+                    except (se.BibleError, ValueError, TypeError) as exc:
+                        return self._json(400, {"error": str(exc)})
+                if self.path.startswith("/characters/"):         # Characters section: add, edit, remove
+                    try:
+                        if self.path == "/characters/add":
+                            return self._json(200, {"ok": True, "character": ch.create(str(body.get("name", "")), str(body.get("role", "")))})
+                        if self.path == "/characters/edit":
+                            return self._json(200, {"ok": True, "character": ch.edit(str(body.get("id", "")), str(body.get("name", "")), str(body.get("role", "")))})
+                        if self.path == "/characters/remove":
+                            ch.remove(str(body.get("id", "")))
+                            return self._json(200, {"ok": True})
+                    except ch.CharacterError as exc:
+                        return self._json(400, {"error": str(exc)})
                 if self.path == "/credits/pause":              # the Pause / Resume button: not tied to one video
                     paused = body.get("paused")
                     if not isinstance(paused, bool):

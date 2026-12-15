@@ -10,3 +10,7 @@ inbox/
 outbox/
 vendor/
 credits/
+
+# character models are big binaries: keep characters/characters.json in git, not the files
+characters/*/
+characters/.removed/
