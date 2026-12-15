@@ -13,6 +13,7 @@ EVENT_STYLE = {
     "KILL": "bold red", "CRASH": "bold red", "REPLACE": "bold cyan", "WHIP": "bold yellow",
     "DONE": "green", "SPAWN": "blue", "GIVEUP": "bold magenta", "ERROR": "bold white on red",
     "INFO": "dim", "CULL": "bold magenta", "RESTORE": "bold cyan", "PROPOSE": "bold yellow", "SAVE": "cyan",
+    "REVIEW": "bold green",
 }
 COLUMNS = [
     ("agent", "Agent", 12), ("role", "Role", 11), ("status", "Status", 8),

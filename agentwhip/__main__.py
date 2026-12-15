@@ -46,6 +46,11 @@ def main() -> int:
                     help="port of the drop page for adding agents (default 8770)")
     ap.add_argument("--no-drop", action="store_true", help="do not start the drop page")
     ap.add_argument("--drop", action="store_true", help="with --headless: start the drop page too")
+    ap.add_argument("--review-port", type=int, default=8771, metavar="PORT",
+                    help="port of the review page for watching and approving Shorts (default 8771)")
+    ap.add_argument("--no-review", action="store_true", help="do not start the review page")
+    ap.add_argument("--no-inbox", action="store_true",
+                    help="do not take jobs sent with  python -m agentwhip.send  (no Runner or Producer agent)")
     args = ap.parse_args()
 
     if args.demo:
@@ -81,6 +86,16 @@ def main() -> int:
     if config.gitkeeper:                  # optional [gitkeeper] section: save points through the Git MCP server
         from .gitkeeper import KeeperHook
         keeper = KeeperHook(manager, config.gitkeeper)
+    if not args.no_inbox:                 # job inbox: commands and video jobs sent with  python -m agentwhip.send
+        from .inbox import Inbox
+        Inbox(manager)
+    review = None
+    if not args.no_review and (not args.headless or args.drop):   # review page: watch, comment on, approve the Shorts
+        from .review import ReviewPage
+        try:
+            review = ReviewPage(manager, config.base_dir / "videos", args.review_port)
+        except OSError as exc:
+            manager.log("ERROR", None, f"Review page off: port {args.review_port} is busy ({exc.strerror}).")
     box = None
     if not args.no_drop and (not args.headless or args.drop):   # drop page: add agents while running
         from .dropbox import DropBox
@@ -95,6 +110,8 @@ def main() -> int:
         finally:
             if box:
                 box.close()
+            if review:
+                review.close()
         if dog and hasattr(dog, "vault"):
             print(f"-- {dog.summary()} --")
         if link:

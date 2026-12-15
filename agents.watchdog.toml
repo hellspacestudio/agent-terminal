@@ -13,7 +13,7 @@ savepoint_minutes = 30
 
 [cull]
 mode = "propose"               # culler only suggests; press k in the dashboard to retire, u to undo
-protect = ["Scout", "Cutter", "Pixel"]
+protect = ["Scout", "Cutter", "Pixel", "Runner", "Producer", "DryRun"]
 
 [watchdog]
 vault = 'C:\Hellspace'         # your Obsidian vault
