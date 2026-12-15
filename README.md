@@ -367,6 +367,30 @@ If a stage fails, the old version is put back and the card says which stage fail
 press No to try again. Test the writing part alone with
 `python shorts/redo.py videos/short02 --no-render` (while the dashboard runs).
 
+## Credit budgets and the Pause button
+
+Paid tools (3D AI Studio, ElevenLabs, vidIQ, OpenArt) are checked before every call by a
+Claude Code hook in `~/.claude/settings.json`, which runs `agentwhip/credits.py hook`. It works in
+every Claude session and scheduled task, and takes effect in sessions started after it was added.
+
+- **Budget per video.** Spending counts for the "current video". The pipeline and the redo
+  step set it themselves; by hand: `python -m agentwhip.credits use short04`. A call that would
+  take that video over its budget for a service is blocked, and Claude is told to stop and ask you.
+- **Warnings.** Once a video has used 80% of a budget, the review page shows a yellow warning
+  on its card and Claude gets a warning message. At 100% the card turns red: "Budget reached".
+- **Pause.** The button at the top of the review page (http://127.0.0.1:8771) pauses all credit
+  use; the bar turns red until you press **Resume**. By command: `python -m agentwhip.credits pause`
+  and `... resume`.
+
+Change the defaults and the 80% threshold in `credits.toml` (no restart needed). Raise one
+video's budget with `python -m agentwhip.credits budget short04 3daistudio 80`, and see
+everything with `python -m agentwhip.credits status`. The record is in `credits/ledger.jsonl`.
+
+Costs are estimates written down before each call: the connector's published price where it
+gives one (3D AI Studio sound effects, vidIQ video), the characters sent for ElevenLabs speech,
+otherwise the estimate in `credits.toml`. Price quotes (`estimate_only`, `quoteOnly`, no
+`confirm_cost`) and free calls (balances, lists, stats) are never counted or blocked.
+
 ## Testing without the screen
 
 ```powershell

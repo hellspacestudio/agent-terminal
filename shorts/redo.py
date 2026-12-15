@@ -251,6 +251,7 @@ def main() -> int:
     if not folder.is_dir():
         print(f"no such video folder: {folder}")
         return 2
+    subprocess.run([sys.executable, "-I", str(Path(__file__).resolve().parents[1] / "agentwhip" / "credits.py"), "use", folder.name])  # paid tools now count for this video
     rel = folder.relative_to(ROOT).as_posix() if folder.is_relative_to(ROOT) else str(folder)
 
     review = load_review(folder)

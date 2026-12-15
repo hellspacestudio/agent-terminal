@@ -41,6 +41,26 @@
   textarea { flex:1; resize:vertical; min-height:42px; font:inherit; color:var(--text); background:#14171c; border:1px solid var(--line); border-radius:8px; padding:8px; }
   .err { color:#ff8a80; font-size:13px; min-height:1em; }
   .empty { padding:40px 20px; color:var(--dim); }
+  /* credit controls */
+  #credits { position:sticky; top:0; z-index:5; display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+             padding:10px 20px; background:#15181d; border-bottom:1px solid var(--line); }
+  #credits .state { flex:1; min-width:220px; font-size:14px; }
+  #credits .state b { font-size:15px; }
+  #credits.paused { background:#4a1d1a; border-bottom:3px solid #ff6b5e; }
+  #credits.paused .state b { color:#ffd2cc; font-size:17px; }
+  .pause { background:#8a3a2a; font-weight:600; padding:10px 18px; }
+  .resume { background:var(--yes); font-weight:600; padding:10px 18px; }
+  .meters { display:flex; flex-direction:column; gap:5px; font-size:12px; color:var(--dim); }
+  .meter { display:grid; grid-template-columns:82px 1fr 92px; gap:8px; align-items:center; }
+  .bar { height:8px; background:#2a2f38; border-radius:99px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:#4f8a6b; }
+  .meter.warn .bar i { background:var(--accent); }
+  .meter.over .bar i { background:#ff5a4e; }
+  .meter.warn span:last-child { color:#f0c46a; }
+  .meter.over span:last-child { color:#ff8a80; font-weight:600; }
+  .alert { border-radius:8px; padding:8px 10px; font-size:13px; }
+  .alert.warn { background:#3a3019; border:1px solid var(--accent); }
+  .alert.over { background:#4a1d1a; border:2px solid #ff5a4e; font-weight:600; }
 </style>
 </head>
 <body>
@@ -48,6 +68,7 @@
   <h1>Review Shorts</h1>
   <span>Watch each video, ask for changes in its chat, then press Yes or No. Nothing is uploaded without a Yes.</span>
 </header>
+<div id="credits"><div class="state">Checking credit use…</div></div>
 <main id="list"><div class="empty">Loading…</div></main>
 <script>
 const TOKEN = "__TOKEN__";
@@ -95,6 +116,17 @@ function card(v) {
     ? el("video", { src: `/video/${v.name}.mp4?t=${encodeURIComponent(TOKEN)}&v=${v.updated}`, controls: true, preload: "metadata", playsinline: true })
     : "Not rendered yet";
   const done = v.status === "scheduled", busy = v.status === "redoing";
+  const cred = Object.entries(v.credits || {});
+  const used = cred.filter(([, u]) => u.used > 0 || u.level !== "ok");
+  const worst = cred.some(([, u]) => u.level === "over") ? "over" : cred.some(([, u]) => u.level === "warn") ? "warn" : "ok";
+  const credBox = el("div", { class: "meters" },
+    used.length ? used.map(([s, u]) => el("div", { class: "meter " + u.level },
+        el("span", {}, SERVICE[s] || s),
+        el("div", { class: "bar" }, el("i", { style: `width:${Math.min(100, u.share * 100).toFixed(0)}%` })),
+        el("span", {}, `${u.used} / ${u.budget} ${u.unit === "characters" ? "chars" : "cr"}`)))
+      : el("span", {}, "No credits used yet for this video."),
+    worst === "over" ? el("div", { class: "alert over" }, "⛔ Budget reached: credit-using steps for this video are blocked. Raise its budget in credits.toml to continue.")
+      : worst === "warn" ? el("div", { class: "alert warn" }, "⚠ Credit use is getting high for this video: it is close to its budget.") : null);
   const c = el("section", { class: "card" },
     el("div", { class: "vid" }, media),
     el("div", { class: "body" },
@@ -102,6 +134,7 @@ function card(v) {
         el("div", {}, el("div", { class: "title" }, v.title || v.name), el("div", { class: "name" }, v.name + (v.schedule ? " · " + v.schedule : ""))),
         el("span", { class: "badge " + v.status }, LABEL[v.status] || v.status)),
       v.lines.length ? el("details", {}, el("summary", {}, "Narration"), el("ol", {}, v.lines.map(t => el("li", {}, t)))) : null,
+      credBox,
       el("div", { class: "buttons" },
         el("button", { class: "yes", onclick: () => decide("approved"), disabled: !v.video || done || busy || v.status === "approved" }, "Yes, upload it"),
         el("button", { class: "no", onclick: () => decide("rejected"), disabled: busy }, "No, redo it")),
@@ -126,6 +159,36 @@ async function refresh(force) {
     list.replaceChildren(el("div", { class: "empty" }, "Cannot reach the dashboard: " + e.message + ". Is agentwhip running?"));
   }
 }
+const SERVICE = { "3daistudio": "3D AI Studio", elevenlabs: "ElevenLabs", vidiq: "vidIQ", openart: "OpenArt" };
+const bar = document.getElementById("credits");
+async function setPaused(p) {
+  try { await api("/credits/pause", { paused: p }); }
+  catch (e) { alert("Could not " + (p ? "pause" : "resume") + ": " + e.message); }
+  credits();
+}
+async function credits() {
+  try {
+    const c = await api("/credits");
+    const sig = JSON.stringify([c.paused, c.paused_at, c.current, c.warn_at, c.videos]);
+    if (sig === bar.dataset.sig) return;        // unchanged: keep the same button so a click never misses
+    bar.dataset.sig = sig;
+    const hot = Object.entries(c.videos).filter(([, u]) => Object.values(u).some(x => x.level !== "ok"));
+    bar.className = c.paused ? "paused" : "";
+    bar.replaceChildren(
+      el("div", { class: "state" }, c.paused
+        ? [el("b", {}, "⏸ CREDIT USE PAUSED"), el("br"), `Since ${c.paused_at || "now"}. Nothing can spend credits (3D AI Studio, ElevenLabs, vidIQ, OpenArt) until you press Resume.`]
+        : [el("b", {}, "Credits: on"), ` · counting for ${c.current} · warning at ${Math.round(c.warn_at * 100)}% of a budget`,
+           hot.length ? el("span", { style: "color:#f0c46a" }, ` · ⚠ ${hot.map(([n]) => n).join(", ")} near or at budget`) : null]),
+      c.paused ? el("button", { class: "resume", onclick: () => setPaused(false) }, "▶ Resume credit use")
+               : el("button", { class: "pause", onclick: () => setPaused(true) }, "⏸ Pause all credit use"));
+  } catch (e) {
+    bar.className = "";
+    bar.dataset.sig = "";
+    bar.replaceChildren(el("div", { class: "state" }, "Cannot read credit use: " + e.message));
+  }
+}
+credits();
+setInterval(credits, 3000);
 refresh(true);
 setInterval(refresh, 4000);
 </script>

@@ -1,0 +1,25 @@
+# Credit controls. Change the numbers, save: the next paid call uses them. No restart needed.
+#
+# Credits are counted for the "current video" (python -m agentwhip.credits use short02),
+# or for "general" when none is set. A paid call that would go over the budget is blocked.
+
+# Warn on the review page and in Claude once a video has used this share of a budget (0.8 = 80%).
+warn_at = 0.8
+
+# Budget for each video, per service. ElevenLabs counts characters of speech; the others count credits.
+[budget]
+3daistudio = 40
+elevenlabs = 5000
+vidiq = 20
+openart = 20
+
+# What a paid call is assumed to cost when the connector does not publish its price.
+[estimate]
+3daistudio = 10
+elevenlabs = 1000
+vidiq = 10
+openart = 10
+
+# A different budget for one video:
+# [videos.short04]
+# 3daistudio = 80

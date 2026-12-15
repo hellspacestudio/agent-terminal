@@ -29,7 +29,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-PAGE = (Path(__file__).with_name("review.html")).read_text(encoding="utf-8")
+from . import credits as cr
+
+PAGE =(Path(__file__).with_name("review.html")).read_text(encoding="utf-8")
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 STATUSES = ("pending", "approved", "rejected", "redoing", "scheduled")
 
@@ -99,6 +101,16 @@ class ReviewPage:
         while not self._notes.empty():
             kind, msg = self._notes.get()
             self.m.log(kind, None, msg)
+        if now >= getattr(self, "_next_credit_look", 0):      # every paid call and pause shows in the event log
+            self._next_credit_look = now + 2
+            log, paused = cr.entries(), bool(cr.state().get("paused"))
+            seen = getattr(self, "_credit_seen", None)
+            if seen is not None:
+                for e in log[seen[0]:]:
+                    self.m.log("CREDIT", None, f"{e['video']}: {e['tool']} ~{e['amount']:g} {e['service']} {cr.UNITS[e['service']]}")
+                if paused != seen[1]:
+                    self.m.log("CREDIT", None, "credit use PAUSED: paid tools are blocked" if paused else "credit use resumed")
+            self._credit_seen = (len(log), paused)
 
     def start_redo(self, folder: Path, was_scheduled: bool) -> None:
         """No means: make a whole new version. Queue it for the Writer agent through the job inbox."""
@@ -131,6 +143,7 @@ class ReviewPage:
 
     def listing(self) -> list[dict]:
         out = []
+        cfg, log = cr.config(), cr.entries()
         for f in sorted(self.videos.glob("*"), reverse=True):
             if not f.is_dir() or not NAME.match(f.name):
                 continue
@@ -139,6 +152,7 @@ class ReviewPage:
             except Exception as exc:                 # one odd folder must not hide the others
                 out.append({"name": f.name, "title": f"(could not read this folder: {exc})", "lines": [],
                             "video": False, "updated": 0, "status": "pending", "messages": [], "schedule": ""})
+            out[-1]["credits"] = cr.usage(f.name, cfg, log)
         return out
 
     def _entry(self, f: Path) -> dict:
@@ -211,6 +225,9 @@ class ReviewPage:
                     return self._json(403, {"error": "missing token: reload the page"})
                 if path == "/videos":
                     return self._json(200, {"videos": page.listing()})
+                if path == "/credits":
+                    names = [f.name for f in page.videos.glob("*") if f.is_dir() and NAME.match(f.name)]
+                    return self._json(200, cr.overview(names))
                 m = re.match(r"^/video/([A-Za-z0-9_-]+)\.mp4$", path)
                 if m and (f := page.folder(m.group(1))) and (f / "short.mp4").exists():
                     return self._video(f / "short.mp4")
@@ -247,6 +264,12 @@ class ReviewPage:
                     folder = page.folder(str(body.get("video", "")))
                 except ValueError:
                     return self._json(400, {"error": "the request was garbled; try again"})
+                if self.path == "/credits/pause":              # the Pause / Resume button: not tied to one video
+                    paused = body.get("paused")
+                    if not isinstance(paused, bool):
+                        return self._json(400, {"error": "paused must be true or false"})
+                    cr.set_paused(paused, by="review page")      # the credit watcher in _drain logs the change
+                    return self._json(200, {"ok": True, "paused": paused})
                 if not folder:
                     return self._json(404, {"error": "no such video"})
                 with page.lock:
