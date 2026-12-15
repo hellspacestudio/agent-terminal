@@ -5,10 +5,13 @@
 For every folder videos/<name>/ it shows the video (or "not rendered yet"), its title and
 narration, a chat box and Yes / No buttons. Everything is kept in videos/<name>/review.json:
 
-    {"status": "pending" | "approved" | "rejected" | "scheduled",
+    {"status": "pending" | "approved" | "rejected" | "redoing" | "scheduled",
      "messages": [{"from": "you" | "agent", "text": ..., "time": ...}], ...}
 
 Nothing is uploaded or scheduled unless its status is "approved": the upload step checks it.
+Pressing No never stops there: it queues shorts/redo.py for the Writer agent, which re-watches
+the reference videos, writes and renders a new version from the start of the pipeline, and puts
+it back here as "pending" (status "redoing" meanwhile). This repeats until the owner says Yes.
 Change requests typed here are saved there and shown in the dashboard's event log; Claude
 (or the weekly task) reads them, makes the change, and answers in the same thread.
 
@@ -18,6 +21,7 @@ from __future__ import annotations
 
 import json
 import queue
+import sys
 import re
 import secrets
 import threading
@@ -27,7 +31,7 @@ from pathlib import Path
 
 PAGE = (Path(__file__).with_name("review.html")).read_text(encoding="utf-8")
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
-STATUSES = ("pending", "approved", "rejected", "scheduled")
+STATUSES = ("pending", "approved", "rejected", "redoing", "scheduled")
 
 
 def review_file(folder: Path) -> Path:
@@ -95,6 +99,28 @@ class ReviewPage:
         while not self._notes.empty():
             kind, msg = self._notes.get()
             self.m.log(kind, None, msg)
+
+    def start_redo(self, folder: Path, was_scheduled: bool) -> None:
+        """No means: make a whole new version. Queue it for the Writer agent through the job inbox."""
+        base = Path(self.m.cfg.base_dir)
+        inbox = base / "inbox"
+        inbox.mkdir(exist_ok=True)
+        job_id = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2)
+        job = {"title": f"redo {folder.name}", "role": "writer", "cwd": str(base),
+               "command": [sys.executable, "-u", "shorts/redo.py", str(folder)]}
+        tmp = inbox / f"{job_id}.tmp"
+        tmp.write_text(json.dumps(job), encoding="utf-8")
+        tmp.replace(inbox / f"{job_id}.json")
+        data = load_review(folder)
+        data["status"] = "redoing"
+        save_review(folder, data)
+        note = ("Not approved, so a new version is being made from the start: the agents re-watch the reference "
+                "videos in your vault, rewrite it with your feedback, record and render it again. It comes back "
+                "here for your Yes or No.")
+        if was_scheduled:
+            note += " The old version was already scheduled: delete its posts in Metricool yourself."
+        add_message(folder, "agent", note)
+        self._notes.put(("REVIEW", f"{folder.name}: new version queued for the Writer (job {job_id})"))
 
     # ------------------------------------------------------------- data
     def folder(self, name: str) -> Path | None:
@@ -236,6 +262,8 @@ class ReviewPage:
                         if decision not in ("approved", "rejected", "pending"):
                             return self._json(400, {"error": "decision must be approved, rejected or pending"})
                         data = load_review(folder)
+                        if data["status"] == "redoing":
+                            return self._json(409, {"error": "a new version is already being made; wait for it"})
                         if data["status"] == "scheduled" and decision != "rejected":
                             return self._json(409, {"error": "already scheduled; press No to ask for it to be pulled"})
                         if decision == "approved" and not (folder / "short.mp4").exists():
@@ -245,8 +273,12 @@ class ReviewPage:
                                                  "text": {"approved": "YES: approved for upload",
                                                           "rejected": "NO: not approved",
                                                           "pending": "Moved back to pending"}[decision]})
+                        was_scheduled = data["status"] == "scheduled"
                         save_review(folder, data)
                         page._notes.put(("REVIEW", f"{folder.name}: {decision.upper()}"))
+                        if decision == "rejected":
+                            page.start_redo(folder, was_scheduled)
+                            decision = "redoing"
                         return self._json(200, {"ok": True, "status": decision})
                 self._json(404, {"error": "not found"})
 

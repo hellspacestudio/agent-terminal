@@ -22,6 +22,7 @@
   .badge { font-size:12px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; }
   .badge.approved { background:#1d3b29; border-color:var(--yes); }
   .badge.rejected { background:#3e1f1d; border-color:var(--no); }
+  .badge.redoing { background:#1f2f3e; border-color:#5fa8e8; }
   .badge.scheduled { background:#3a3019; border-color:var(--accent); }
   details { color:var(--dim); font-size:13px; }
   details ol { margin:6px 0 0; padding-left:18px; }
@@ -71,7 +72,7 @@ function el(tag, attrs = {}, ...kids) {
   return e;
 }
 
-const LABEL = { pending: "Waiting for you", approved: "Approved", rejected: "Not approved", scheduled: "Scheduled" };
+const LABEL = { pending: "Waiting for you", approved: "Approved", rejected: "Not approved", redoing: "Making a new version", scheduled: "Scheduled" };
 
 function card(v) {
   const err = el("div", { class: "err" });
@@ -93,7 +94,7 @@ function card(v) {
   const media = v.video
     ? el("video", { src: `/video/${v.name}.mp4?t=${encodeURIComponent(TOKEN)}&v=${v.updated}`, controls: true, preload: "metadata", playsinline: true })
     : "Not rendered yet";
-  const done = v.status === "scheduled";
+  const done = v.status === "scheduled", busy = v.status === "redoing";
   const c = el("section", { class: "card" },
     el("div", { class: "vid" }, media),
     el("div", { class: "body" },
@@ -102,8 +103,8 @@ function card(v) {
         el("span", { class: "badge " + v.status }, LABEL[v.status] || v.status)),
       v.lines.length ? el("details", {}, el("summary", {}, "Narration"), el("ol", {}, v.lines.map(t => el("li", {}, t)))) : null,
       el("div", { class: "buttons" },
-        el("button", { class: "yes", onclick: () => decide("approved"), disabled: !v.video || done || v.status === "approved" }, "Yes, upload it"),
-        el("button", { class: "no", onclick: () => decide("rejected"), disabled: v.status === "rejected" }, "No")),
+        el("button", { class: "yes", onclick: () => decide("approved"), disabled: !v.video || done || busy || v.status === "approved" }, "Yes, upload it"),
+        el("button", { class: "no", onclick: () => decide("rejected"), disabled: busy }, "No, redo it")),
       thread,
       el("div", { class: "chat" }, box, el("button", { class: "send", onclick: send }, "Send")),
       err));

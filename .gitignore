@@ -3,7 +3,9 @@ runtime/
 logs/
 agents.d/
 __pycache__/
-*.pyc*.blend1
+*.pyc
+*.blend1
 videos/
 inbox/
 outbox/
+vendor/

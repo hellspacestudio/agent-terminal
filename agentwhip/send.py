@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def main() -> int:
     ap = argparse.ArgumentParser(prog="agentwhip.send", description=__doc__.splitlines()[0])
     ap.add_argument("--title", default="", help="what the dashboard shows for this job")
-    ap.add_argument("--role", default="commands", choices=["commands", "video", "dryrun"])
+    ap.add_argument("--role", default="commands", choices=["commands", "video", "dryrun", "writer"])
     ap.add_argument("--dry-run", action="store_true",
                     help="only simulate it: the DryRun agent reports what would happen and runs nothing")
     ap.add_argument("--timeout", type=float, default=0, help="stop the job after this many seconds (default: none)")
