@@ -253,6 +253,7 @@ document.getElementById("cmds").addEventListener("click", e => {
 const RULES = [
   ["Everything free", "No paid credits. Blender, the Windows voice, vidIQ's free upload and Metricool scheduling only. Credits are checked before and after every run."],
   ["Credit budgets and Pause", "Paid sound tools (3D AI Studio, ElevenLabs) are allowed for sounds, within a budget per video (credits.toml; warning at 80%, blocked at 100%). The Pause button at the top of the review page stops all credit use until you press Resume."],
+  ["YouTube Auditor", "Every YouTube request goes through the Auditor: at most 40 an hour, spaced out, and paused automatically on a 429, 403 or CAPTCHA (30 min, doubling). A red panel on the review page explains what YouTube said; \"I've checked, try again\" makes one test request. It never solves checks or works around a block. Log: logs/auditor.md."],
   ["No blind retries", "If something fails, work out why and change the approach. Replacement agents are told why the last attempt stopped."],
   ["You approve every post", "Videos need your Yes on the review page, and each post waits for your tap in Metricool."],
   ["Keep it local", "The agent-terminal project is never pushed to GitHub unless you ask."],

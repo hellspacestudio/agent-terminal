@@ -395,6 +395,51 @@ gives one (3D AI Studio sound effects, vidIQ video), the characters sent for Ele
 otherwise the estimate in `credits.toml`. Price quotes (`estimate_only`, `quoteOnly`, no
 `confirm_cost`) and free calls (balances, lists, stats) are never counted or blocked.
 
+## The Auditor (YouTube pacing and blocks)
+
+Every YouTube request any agent makes goes through one gate, `agentwhip/auditor.py`. It keeps
+the agents well within YouTube's limits and stops when YouTube says stop. It does not solve
+CAPTCHAs, pretend to be a person, or switch tools to get round a block.
+
+- **Two lanes.** *public*: everything unofficial from this PC (caption pages, oEmbed, RSS,
+  Agent Reach / yt-dlp), one shared lane and one shared pause. *official*: the YouTube Data
+  API, counted in quota units (search 100, a video's details 1).
+- **Pacing.** At most 40 public requests an hour for all agents together, at least 20 s apart
+  plus a random 0-25 s, so agents never fire in a burst. The official lane uses at most 80% of
+  its 10,000 daily units.
+- **Blocks.** A 429, a 403, IpBlocked, a rate limit, or a CAPTCHA / "confirm you're not a bot"
+  pauses the whole public lane: 30 min, doubling with each new block (up to 24 h). A wait that
+  YouTube or Agent Reach names is honoured. Five failures in the last ten requests double the
+  spacing for an hour.
+- **Recovery.** Timeouts, dropped connections and 5xx answers are retried 3 times with
+  exponential backoff. Blocks are never retried. The only fallback is the official API (the
+  watchdog's Agent Reach search falls back to it when `YOUTUBE_API_KEY` is set). Captions of
+  other people's videos have no official fallback, so reference fetching waits.
+- **Flow health.** In the dashboard it warns when a job prints nothing for 15 min and stops it
+  at 45 min (120 min for video and animation renders), so the queue keeps moving. A job whose
+  title failed 3 times in a row is held in `inbox/held`, and its sender is told why. Move the
+  file back to `inbox/` once the cause is fixed.
+- **When YouTube blocks or asks for a check,** a red panel at the top of the review page says
+  what YouTube said and what to do. "Open YouTube" opens it in your browser; "I've checked,
+  try again" makes ONE test request. If it works, the agents continue by themselves. If not,
+  the pause starts again, longer. A check passed in your browser often does not unblock the
+  tools, because YouTube blocks this PC's address for a while; then waiting is the fix.
+
+Settings: `auditor.toml` (changes apply on the next request). Every decision, with its reason,
+is in `logs/auditor.md` and in the dashboard's event log as AUDIT lines.
+
+```powershell
+python -m agentwhip.auditor status
+```
+
+```powershell
+python -m agentwhip.auditor log
+```
+
+```powershell
+python -m agentwhip.auditor resume public
+```
+
 ## Testing without the screen
 
 ```powershell
