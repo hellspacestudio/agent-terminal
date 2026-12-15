@@ -36,6 +36,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from . import auditor
 from .config import AgentSpec, TaskSpec, WatchdogConfig
 from .manager import Manager
 
@@ -57,10 +58,22 @@ def slug(text: str) -> str:
 
 # ---------------------------------------------------------------- sources
 
-def _get(url: str, headers: dict | None = None) -> bytes:
+def _fetch(url: str, headers: dict | None = None) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "agentwhip-watchdog", **(headers or {})})
     with urllib.request.urlopen(req, timeout=20) as resp:
         return resp.read()
+
+
+def _get(url: str, headers: dict | None = None) -> bytes:
+    """Every YouTube request goes through the Auditor's gate (paced; paused on a block)."""
+    host = urllib.parse.urlsplit(url).netloc.lower()
+    if "googleapis.com" in host:                                      # official Data API: counted in quota units
+        units = 100 if "/search" in url else 1
+        return auditor.call("official", _fetch, url, headers, what=f"watchdog API {url.split('?')[0].rsplit('/', 1)[-1]}",
+                            units=units, say=None)
+    if host.endswith(("youtube.com", "youtu.be")):
+        return auditor.call("public", _fetch, url, headers, what=f"watchdog {url.split('?')[0][:60]}", say=None)
+    return _fetch(url, headers)
 
 
 def read_rss(src: dict) -> list[dict]:
@@ -138,7 +151,63 @@ def read_youtube_videos(src: dict) -> list[dict]:
     return out
 
 
-READERS = {"rss": read_rss, "youtube_search": read_youtube_search, "youtube_videos": read_youtube_videos}
+AGENT_REACH = Path(os.environ.get("USERPROFILE", "")) / ".local" / "bin" / "agent-reach.exe"
+
+
+def _reach(args: list[str], timeout: float) -> list[dict]:
+    """Run the Agent Reach CLI and return its items, or raise with its own error and hint."""
+    import subprocess
+    exe = os.environ.get("AGENT_REACH_EXE") or str(AGENT_REACH)
+    if not Path(exe).exists():
+        raise RuntimeError(f"Agent Reach is not installed ({exe})")
+    r = subprocess.run([exe, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    try:
+        data = json.loads(r.stdout or "{}")
+    except ValueError:
+        raise RuntimeError(f"Agent Reach gave no JSON (exit {r.returncode}): {(r.stderr or r.stdout)[:200]}")
+    if not data.get("ok"):
+        err = data.get("error") or {}
+        raise RuntimeError(f"Agent Reach {err.get('code', 'ERROR')}: {err.get('hint') or err.get('message', '')}")
+    return data.get("items") or []
+
+
+def _reach_paced(args: list[str], timeout: float) -> list[dict]:
+    return auditor.call("public", _reach, args, timeout, what=f"Agent Reach {' '.join(args[:2])}", say=None)
+
+
+def read_agent_reach(src: dict) -> list[dict]:
+    """Agent Reach (agent-reach.exe, no account or key for YouTube): `query` searches the
+    platform, `videos` reads single links with their view and like counts. `channel` is the
+    Agent Reach channel, default "youtube"."""
+    channel, timeout = src.get("channel", "youtube"), float(src.get("timeout", 120))
+    found = []
+    try:
+        if src.get("query"):
+            found += _reach_paced([channel, "search", src["query"], "--limit", str(src.get("max", 15))], timeout)
+        for target in src.get("videos", []):
+            found += _reach_paced([channel, "read", target], timeout)
+    except (auditor.Blocked, auditor.Paused):
+        # The only fallback: the official API, when you have a key. Never another unofficial reader.
+        if channel == "youtube" and src.get("query") and os.environ.get(src.get("api_key_env", "YOUTUBE_API_KEY")):
+            return read_youtube_search({**src, "name": src.get("name") or "official API (Agent Reach paused)"})
+        raise
+    out = []
+    for it in found:
+        raw = it.get("raw") if isinstance(it.get("raw"), dict) else {}
+        url = it.get("url") or ""
+        if channel == "youtube" and raw.get("id"):                 # same form as the RSS links, so duplicates merge
+            url = f"https://www.youtube.com/watch?v={raw['id']}"
+        if not it.get("title") or not url:
+            continue
+        num = lambda k: int(raw[k]) if isinstance(raw.get(k), (int, float)) else None
+        out.append({"title": it["title"], "url": url, "date": it.get("published_at") or "", "views": num("view_count"),
+                    "likes": num("like_count"), "text": (it.get("text") or "")[:1500],
+                    "source": src.get("name") or it.get("author") or f"Agent Reach: {channel}"})
+    return out
+
+
+READERS = {"rss": read_rss, "youtube_search": read_youtube_search, "youtube_videos": read_youtube_videos,
+           "agent_reach": read_agent_reach}
 
 FAKE_BATCHES = [  # invented sample data: three scans' worth
     [("On this island, nobody is allowed to whistle", 4_100_000, "youtube"),

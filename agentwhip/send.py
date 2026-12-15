@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def main() -> int:
     ap = argparse.ArgumentParser(prog="agentwhip.send", description=__doc__.splitlines()[0])
     ap.add_argument("--title", default="", help="what the dashboard shows for this job")
-    ap.add_argument("--role", default="commands", choices=["commands", "video", "dryrun", "writer"])
+    ap.add_argument("--role", default="commands", choices=["commands", "video", "animation", "dryrun", "writer"])
     ap.add_argument("--dry-run", action="store_true",
                     help="only simulate it: the DryRun agent reports what would happen and runs nothing")
     ap.add_argument("--timeout", type=float, default=0, help="stop the job after this many seconds (default: none)")
@@ -65,7 +65,7 @@ def main() -> int:
     tmp = inbox / f"{job_id}.tmp"
     tmp.write_text(json.dumps(job), encoding="utf-8")
     tmp.replace(inbox / f"{job_id}.json")                  # the dashboard only reads whole .json files
-    worker = {"video": "Producer", "dryrun": "DryRun"}.get(a.role, "Runner")
+    worker = {"video": "Producer", "animation": "Animator", "dryrun": "DryRun", "writer": "Writer"}.get(a.role, "Runner")
     print(f"[agentwhip] job {job_id} sent to the dashboard ({worker})", flush=True)
     if a.no_follow:
         return 0

@@ -42,6 +42,15 @@
   .err { color:#ff8a80; font-size:13px; min-height:1em; }
   .empty { padding:40px 20px; color:var(--dim); }
   /* credit controls */
+  #audit { margin:12px 20px 0; padding:14px 16px; border-radius:10px; background:#4a1d1a; border:2px solid #ff6b5e; }
+  #audit.ok { background:#1d3b29; border-color:var(--yes); }
+  #audit h2 { margin:0 0 6px; font-size:17px; }
+  #audit ol { margin:8px 0; padding-left:20px; }
+  #audit .note { color:#ffd2cc; font-size:13px; }
+  #audit .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+  #audit a.btn { color:#fff; background:#3b4250; padding:10px 16px; border-radius:8px; text-decoration:none; }
+  #audit .probe { font-size:13px; }
+  #audit details { margin-top:8px; color:var(--dim); font-size:12px; }
   #credits { position:sticky; top:0; z-index:5; display:flex; gap:12px; align-items:center; flex-wrap:wrap;
              padding:10px 20px; background:#15181d; border-bottom:1px solid var(--line); }
   #credits .state { flex:1; min-width:220px; font-size:14px; }
@@ -68,6 +77,7 @@
   <h1>Review Shorts</h1>
   <span>Watch each video, ask for changes in its chat, then press Yes or No. Nothing is uploaded without a Yes.</span>
 </header>
+<div id="audit" hidden></div>
 <div id="credits"><div class="state">Checking credit use…</div></div>
 <main id="list"><div class="empty">Loading…</div></main>
 <script>
@@ -189,6 +199,55 @@ async function credits() {
 }
 credits();
 setInterval(credits, 3000);
+
+// The Auditor: when YouTube blocks or asks for a check, every agent's YouTube requests are paused
+// and this panel says what to do. "I've checked, try again" makes ONE test request; agents resume by themselves.
+const audit = document.getElementById("audit");
+let auditSig = "";
+async function auditor() {
+  let s;
+  try { s = await api("/auditor"); } catch (e) { return; }
+  const lane = s.public, probe = s.probe;
+  const sig = JSON.stringify([lane.paused, lane.paused_until, lane.reason, probe]);
+  if (sig === auditSig) return;
+  auditSig = sig;
+  if (!lane.paused && !(probe && probe.running)) {
+    // show "it worked" for 15 s after a successful test, then hide the panel
+    if (probe && probe.ok && probe.time !== window.okFor) { window.okFor = probe.time; window.okUntil = Date.now() + 15000; }
+    const showOk = probe && probe.ok && Date.now() < (window.okUntil || 0);
+    audit.hidden = !showOk;
+    audit.className = "ok";
+    if (showOk) {
+      audit.replaceChildren(el("h2", {}, "✅ " + probe.text));
+      auditSig = "";                                   // check again on the next tick, to hide it when time is up
+    }
+    return;
+  }
+  window.okUntil = 0;
+  const h = lane.help || { title: "YouTube requests are paused", steps: [], note: "" };
+  const retry = el("button", { class: "resume", onclick: async () => {
+      retry.disabled = true;
+      try { await api("/auditor/retry", {}); } catch (e) { alert(e.message); }
+      auditSig = ""; auditor(); } }, "I've checked, try again");
+  retry.disabled = !!(probe && probe.running);
+  audit.hidden = false;
+  audit.className = "";
+  audit.replaceChildren(
+    el("h2", {}, "⏸ YouTube paused: " + h.title),
+    el("div", {}, lane.paused ? `Every agent's YouTube requests are on hold until ${lane.paused_until} (pause #${lane.blocks_in_a_row}). Other work carries on.` : ""),
+    el("div", { class: "note" }, "What YouTube said: " + (lane.reason || "(no detail)")),
+    el("div", {}, el("b", {}, "What to do:")),
+    el("ol", {}, h.steps.map(t => el("li", {}, t))),
+    el("div", { class: "note" }, h.note),
+    el("div", { class: "row" },
+      el("a", { class: "btn", href: "https://www.youtube.com/", target: "_blank", rel: "noopener" }, "Open YouTube"),
+      retry,
+      probe ? el("span", { class: "probe" }, (probe.running ? "⏳ " : probe.ok ? "✅ " : "❌ ") + probe.text) : null),
+    el("details", {}, el("summary", {}, "What the Auditor did"),
+      el("ul", {}, s.log.map(e => el("li", {}, `${e.time} ${e.kind}: ${e.text}`)))));
+}
+auditor();
+setInterval(auditor, 3000);
 refresh(true);
 setInterval(refresh, 4000);
 </script>

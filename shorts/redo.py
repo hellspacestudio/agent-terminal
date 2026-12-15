@@ -38,27 +38,35 @@ from agentwhip.review import add_message, load_review, save_review   # noqa: E40
 PY = sys.executable
 VAULT = Path(r"C:\Hellspace\Viral Research")
 CLAUDE = [Path.home() / ".local" / "bin" / "claude.exe"]
-VERSION_FILES = ["story.json", "lines.json", "short.mp4", "short.blend",
-                 *[f"line{i}.wav" for i in range(1, 6)], *[f"still{i}.png" for i in range(1, 6)]]
-SHOTS = [
-    "1 (the hook): the blocky hero stands in a torchlit stone dungeon corridor, facing the camera",
-    "2: the hero with his brother in the corridor",
-    "3: a dark corridor with two small distant lights (they can read as eyes, torches or lanterns)",
-    "4: the brother alone, climbing a spiral stone staircase by torchlight",
-    "5 (the payoff): two glowing eyes in total darkness",
+VERSION_FILES = ["story.json", "lines.json", "short.mp4", "short.blend", "scene.blend", "animated.blend",
+                 "timing.json", "animation_report.json", "voice",
+                 *[f"line{i}.wav" for i in range(1, 17)], *[f"still{i}.png" for i in range(1, 17)]]
+SHOTS = [   # the shot library in shorts/shots.py
+    "hall: the hero (and his brother if 'with') standing in a torchlit stone corridor",
+    "walk: walking down the corridor toward the camera",
+    "talk: the hero and his brother face each other and talk (brother always in it)",
+    "square: the safe-zone chamber, villagers around a glowing crystal; the hero walks in",
+    "stairs_down: going down a spiral stone staircase",
+    "stairs_run: the hero alone running UP the staircase while the torches behind go out",
+    "dark: the torches go out at the far end of the corridor and a black shade comes closer",
+    "gate: the huge boss gate with a burning crack, the hero walks up to it",
+    "closeup: close-up of the hero's face (best for a reaction or a confession)",
+    "eyes: nobody, total darkness, two red eyes appear (the payoff)",
 ]
 RULES = """RULES
 - Write an ORIGINAL story. Learn structure, pacing and hooks from the references; never copy their stories, rules, titles or wording.
-- Exactly 5 narration lines, one per shot, in this order:
+- 8 to 12 narration lines, first person, by a named narrator. 60-90 seconds read aloud: 8-22 words a line.
+- Each line picks ONE shot from this list (shots can repeat; pick what shows the line best):
 {shots}
-- About 25 seconds read aloud in total: line 1 at most 20 words, the others at most 14 words each.
-- Line 1 is the hook. The pattern that scores best here: "If you <rule> in this dungeon, you have <N> seconds before <open consequence>." Use a number and "you".
-- Line 5 ends on an open, creepy payoff that makes people rewatch.
-- Each caption: 1-3 words in CAPITALS, at most 2 caption lines (use \\n between them), each at most 12 characters.
+- Each line has "mood": how each character on screen feels, one of neutral, happy, sad, scared, shocked, angry, determined, for "hero" and (if on screen) "brother".
+- "with": ["brother"] puts the brother in hall, walk, square, stairs_down, dark or gate shots.
+- Line 1 is the hook: open with the rule ("In this dungeon, ..." or "If you ..."), a number and "you".
+- Dense, concrete detail; a twist that shows what the rule was hiding; an emotional last line that makes people rewatch.
+- Each caption: the 1-3 most important words of the line in CAPITALS (they get highlighted).
 - Title: at most 50 characters, with a number or a "Never ..." rule. No emoji, no hashtags, no game brand names.
 - Answer every piece of the owner's feedback. Make it meaningfully different from every earlier version: they were not approved.
 Reply with ONE JSON object and nothing else:
-{{"title": "...", "lines": [{{"text": "...", "caption": "..."}}, ... 5 items], "what_changed": "one or two sentences for the owner: what is different and why"}}"""
+{{"title": "...", "lines": [{{"text": "...", "shot": "hall", "with": ["brother"], "mood": {{"hero": "scared", "brother": "neutral"}}, "caption": "..."}}, ...], "what_changed": "one or two sentences for the owner: what is different and why"}}"""
 
 
 def say(msg: str) -> None:
@@ -183,20 +191,19 @@ def parse(reply: str) -> dict:
 
 
 def problems(story: dict) -> list[str]:
+    sys.path.insert(0, str(ROOT / "shorts"))
+    import shots   # the shot library (plain Python, mathutils only needed for positions)
     bad = []
     title, lines = str(story.get("title", "")), story.get("lines")
     if not title or len(title) > 50:
         bad.append(f"the title must be 1-50 characters (it was {len(title)})")
-    if not isinstance(lines, list) or len(lines) != 5:
-        return bad + ["there must be exactly 5 lines"]
+    if not isinstance(lines, list) or not 8 <= len(lines) <= 12:
+        return bad + ["there must be 8 to 12 lines"]
+    bad += shots.validate(story)
     for i, ln in enumerate(lines, 1):
-        text, cap = str(ln.get("text", "")), str(ln.get("caption", ""))
-        words = len(text.split())
-        if not 3 <= words <= (20 if i == 1 else 14):
-            bad.append(f"line {i} has {words} words (allowed 3-{20 if i == 1 else 14})")
-        rows = cap.replace("\\n", "\n").split("\n")
-        if not cap or len(rows) > 2 or any(len(r) > 12 for r in rows):
-            bad.append(f"caption {i} '{cap}' must be at most 2 rows of at most 12 characters")
+        words = len(str(ln.get("text", "")).split())
+        if not 4 <= words <= 24:
+            bad.append(f"line {i} has {words} words (allowed 4-24)")
     return bad
 
 
@@ -220,7 +227,7 @@ def write_story(folder: Path, vault: Path, review: dict, old: dict) -> tuple[dic
         hook = title = 0
         if not bad:
             for ln in story["lines"]:
-                ln["caption"] = ln["caption"].replace("\\n", "\n").upper()
+                ln["caption"] = str(ln.get("caption", "")).upper()
             hook = score("yt-script/hookscore.py", "--hook", story["lines"][0]["text"], r"VERDICT\s+(\d+)")
             title = score("yt-package/title.py", "--title", story["title"], r"score\s+(\d+)/100")
             say(f"attempt {attempt}: '{story['title']}' hook {hook}, title {title}")

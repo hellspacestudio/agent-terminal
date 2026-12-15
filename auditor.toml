@@ -1,0 +1,33 @@
+# The Auditor's settings. Edit and save: the next request uses them, no restart needed.
+# YouTube publishes no limit for caption pages or yt-dlp, so the public lane is kept cautious.
+
+[public]                 # YouTube pages, captions, oEmbed, RSS, Agent Reach: all from this PC, one lane
+per_hour = 40            # at most this many requests an hour, all agents together
+min_gap_seconds = 20     # at least this long between two requests...
+spread_seconds = 25      # ...plus a random 0-25 s, so agents never fire in a burst
+max_wait_minutes = 15    # a caller waits at most this long for a slot, then stops for now
+
+[official]               # YouTube Data API v3 (needs YOUTUBE_API_KEY): 10,000 units a day by default
+daily_units = 10000
+use_share = 0.8          # use at most 80% of it; search = 100 units, a video's details = 1
+min_gap_seconds = 1
+spread_seconds = 1
+max_wait_minutes = 5
+
+[risk]
+backoff_start_minutes = 30   # first pause after a 429/403/CAPTCHA/block; doubles with each new block
+backoff_max_hours = 24
+calm_after_hours = 6         # this long without a block resets the doubling
+spike_failures = 5           # this many failures in the last 10 requests doubles the spacing for 1 h
+
+[recovery]
+retries = 3                  # only for timeouts, dropped connections and 5xx; never for blocks
+retry_base_seconds = 5       # 5 s, 10 s, 20 s (plus a little random)
+
+[flow]
+silent_warn_minutes = 15         # warn when a running job prints nothing this long
+silent_stop_minutes = 45         # stop it (the queue behind it keeps moving)
+long_roles = ["video", "animation"]
+long_silent_stop_minutes = 120   # renders get longer
+repeat_fail_hold = 3             # the same job failing this many times in a row: hold its next runs
+queue_warn_minutes = 60

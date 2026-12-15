@@ -15,6 +15,7 @@ EVENT_STYLE = {
     "INFO": "dim", "CULL": "bold magenta", "RESTORE": "bold cyan", "PROPOSE": "bold yellow", "SAVE": "cyan",
     "REVIEW": "bold green",
     "CREDIT": "bold yellow",
+    "AUDIT": "bold magenta",
 }
 COLUMNS = [
     ("agent", "Agent", 12), ("role", "Role", 11), ("status", "Status", 8),

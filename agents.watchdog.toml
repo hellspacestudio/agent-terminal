@@ -13,7 +13,7 @@ savepoint_minutes = 30
 
 [cull]
 mode = "propose"               # culler only suggests; press k in the dashboard to retire, u to undo
-protect = ["Scout", "Cutter", "Pixel", "Runner", "Producer", "DryRun", "Writer"]
+protect = ["Scout", "Cutter", "Pixel", "Runner", "Producer", "DryRun", "Writer", "Animator"]
 
 [watchdog]
 vault = 'C:\Hellspace'         # your Obsidian vault
@@ -54,6 +54,14 @@ url = "https://www.youtube.com/feeds/videos.xml?channel_id=UC7ca7JZIWC-CxRSFjXaO
 [[watchdog.sources]]
 type = "youtube_videos"
 videos = ["https://www.youtube.com/shorts/jm6TL11tIT8", "https://youtu.be/0HLFTxStXYg"]
+
+# Agent Reach: searches YouTube with no API key and brings view and like counts.
+[[watchdog.sources]]
+type = "agent_reach"
+name = "Agent Reach search"
+channel = "youtube"
+query = "roblox dungeon story"
+max = 15
 
 # Video analyst: which style note each source belongs to (links the video notes to it)
 [watchdog.styles]

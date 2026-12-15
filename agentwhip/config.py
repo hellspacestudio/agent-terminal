@@ -263,8 +263,10 @@ def load_config(path: str | Path) -> Config:
         if w.spawn_adapter == "subprocess" and not w.spawn_command:
             raise ConfigError("[watchdog]: spawn_adapter 'subprocess' needs a spawn_command")
         for i, s in enumerate(w.sources):
-            if s.get("type") not in ("rss", "youtube_search", "youtube_videos"):
-                raise ConfigError(f"[[watchdog.sources]] #{i + 1}: type must be 'rss', 'youtube_search' or 'youtube_videos'")
+            if s.get("type") not in ("rss", "youtube_search", "youtube_videos", "agent_reach"):
+                raise ConfigError(f"[[watchdog.sources]] #{i + 1}: type must be 'rss', 'youtube_search', 'youtube_videos' or 'agent_reach'")
+            if s.get("type") == "agent_reach" and not (s.get("query") or s.get("videos")):
+                raise ConfigError(f"[[watchdog.sources]] #{i + 1}: an agent_reach source needs 'query' or 'videos'")
         for i, c in enumerate(w.capabilities):
             if not all(k in c for k in ("name", "keywords", "role", "purpose")):
                 raise ConfigError(f"[[watchdog.capabilities]] #{i + 1}: needs name, keywords, role and purpose")

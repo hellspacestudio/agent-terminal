@@ -86,6 +86,8 @@ def main() -> int:
     if config.gitkeeper:                  # optional [gitkeeper] section: save points through the Git MCP server
         from .gitkeeper import KeeperHook
         keeper = KeeperHook(manager, config.gitkeeper)
+    from .auditor import AuditorAgent      # the Auditor: paces YouTube requests, watches stalls and repeat failures
+    AuditorAgent(manager)                 # (before the inbox, so it can hold a job before the inbox takes it)
     if not args.no_inbox:                 # job inbox: commands and video jobs sent with  python -m agentwhip.send
         from .inbox import Inbox
         Inbox(manager)

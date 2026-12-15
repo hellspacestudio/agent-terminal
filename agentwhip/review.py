@@ -29,6 +29,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from . import auditor as au
 from . import credits as cr
 
 PAGE =(Path(__file__).with_name("review.html")).read_text(encoding="utf-8")
@@ -225,6 +226,11 @@ class ReviewPage:
                     return self._json(403, {"error": "missing token: reload the page"})
                 if path == "/videos":
                     return self._json(200, {"videos": page.listing()})
+                if path == "/auditor":
+                    s = au.status()
+                    s["log"] = [e for e in au.load()["events"]][-8:][::-1]
+                    s["probe"] = getattr(page, "probe_result", None)
+                    return self._json(200, s)
                 if path == "/credits":
                     names = [f.name for f in page.videos.glob("*") if f.is_dir() and NAME.match(f.name)]
                     return self._json(200, cr.overview(names))
@@ -270,6 +276,21 @@ class ReviewPage:
                         return self._json(400, {"error": "paused must be true or false"})
                     cr.set_paused(paused, by="review page")      # the credit watcher in _drain logs the change
                     return self._json(200, {"ok": True, "paused": paused})
+                if self.path == "/auditor/retry":                # "I've checked, try again": one test request
+                    if getattr(page, "probe_running", False):
+                        return self._json(409, {"error": "a test request is already running"})
+                    page.probe_running, page.probe_result = True, {"running": True, "text": "Testing YouTube once…"}
+
+                    def run_probe():
+                        try:
+                            ok, text = au.resume_with_probe("public")
+                        except Exception as exc:
+                            ok, text = False, f"the test could not run: {exc}"
+                        page.probe_result = {"running": False, "ok": ok, "text": text, "time": time.strftime("%H:%M:%S")}
+                        page.probe_running = False
+                        page._notes.put(("AUDIT", f"'try again' pressed on the review page: {text}"))
+                    threading.Thread(target=run_probe, daemon=True).start()
+                    return self._json(202, {"ok": True})
                 if not folder:
                     return self._json(404, {"error": "no such video"})
                 with page.lock:

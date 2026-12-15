@@ -206,6 +206,10 @@ For real use, in `[watchdog]`: set `fake = false`, `vault` to your vault's folde
 - `rss`: any RSS or Atom feed. A YouTube channel's feed needs no key.
 - `youtube_search`: most-viewed recent videos for a search. Needs a YouTube Data
   API key in the `YOUTUBE_API_KEY` environment variable.
+- `agent_reach`: uses Agent Reach (`agent-reach.exe`, installed with uv). `query` searches
+  a platform (`channel`, default `youtube`) and `videos` reads single links, both with view
+  and like counts and no API key. If Agent Reach is rate-limited, that scan notes it and the
+  other sources carry on.
 
 TikTok and Instagram have no open feed for this, so they are not read directly.
 
