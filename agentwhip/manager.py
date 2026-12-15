@@ -5,7 +5,7 @@ import json
 import re
 import time
 from collections import deque
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
@@ -23,6 +23,7 @@ class Task:
     progress: float = 0.0
     checkpoint: str = ""
     respawns: int = 0
+    failures: list = field(default_factory=list)   # why earlier attempts were stopped (passed to the next one)
     started_at: float = 0.0
 
 
@@ -204,6 +205,7 @@ class Manager:
         self.kill_count += 1
         who = "auto" if auto else "manual"
         self.log(kind, agent, f"incinerated ({who}): {reason}")
+        task.failures.append(reason)
 
         if auto and task.respawns >= agent.th.max_respawns:
             self.log("GIVEUP", agent, f"'{task.spec.title}' dropped after {task.respawns} replacements")

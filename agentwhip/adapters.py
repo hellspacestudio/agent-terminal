@@ -143,10 +143,22 @@ def _set_os_priority(pid: int, level: int) -> None:
         pass
 
 
+
+def retry_note(task) -> str:
+    """No blind retries: tell a replacement agent what went wrong before, so it changes approach."""
+    failures = getattr(task, "failures", [])
+    if not failures:
+        return ""
+    why = "; ".join(f"attempt {i + 1}: {r}" for i, r in enumerate(failures[-3:]))
+    return (f"This is attempt {len(failures) + 1}. Earlier attempts were stopped ({why}). "
+            "Do not repeat the same approach: work out why it failed and try a meaningfully different one.")
+
 class SubprocessHandle(AgentHandle):
     """Runs `command` once per task and reads its stdout line by line.
 
-    Placeholders in the command: {task} {role} {name} {checkpoint} {progress} {details} {ref}
+    Placeholders in the command: {task} {role} {name} {checkpoint} {progress} {details} {ref} {retry_note}
+    {retry_note} is empty on a first attempt. On a replacement it says why earlier attempts were
+    stopped and that the agent must change its approach rather than repeat it.
     The same values are passed as environment variables AGENT_TASK, AGENT_ROLE,
     AGENT_NAME, AGENT_CHECKPOINT, AGENT_PROGRESS, plus AGENT_CONTROL_FILE.
 
@@ -161,6 +173,7 @@ class SubprocessHandle(AgentHandle):
             "task": t.spec.title, "role": self.spec.role, "name": self.spec.name,
             "checkpoint": t.checkpoint, "progress": f"{t.progress:.3f}",
             "details": t.spec.details, "ref": t.spec.ref,
+            "retry_note": retry_note(t),
         }
         cmd = self.spec.command
         if isinstance(cmd, str):
