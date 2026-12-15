@@ -347,6 +347,26 @@ python -m agentwhip.review status videos/short02 scheduled "Thu 17 Dec"
 
 Options: `--review-port 8771`, `--no-review`, `--no-inbox`.
 
+**Pressing No starts a full new version, never a patch.** The review page queues
+`shorts/redo.py` for the **Writer** agent, and the card shows "Making a new version":
+
+1. The old version's files move to `videos/<name>/versions/vN/` (nothing is deleted).
+2. The Runner re-watches the reference videos: `shorts/references.py` puts each
+   reference video's transcript into its note in the Obsidian vault
+   (`C:\Hellspace\Viral Research\Videos`), using the free youtube-transcript-api in
+   `vendor/transcripts`.
+3. The Writer (Claude, through the `claude` command) reads the vault's style notes,
+   "What performs best", the transcripts, every earlier version and all your
+   comments, and writes a new story. Its hook and title are scored; a weak or broken
+   result gets one rewrite told exactly what was wrong.
+4. The Producer records the narration and renders the video from the start.
+5. The card goes back to "Waiting for you" with a note on what changed. No again
+   repeats the loop; Yes lets the daily task schedule it.
+
+If a stage fails, the old version is put back and the card says which stage failed;
+press No to try again. Test the writing part alone with
+`python shorts/redo.py videos/short02 --no-render` (while the dashboard runs).
+
 ## Testing without the screen
 
 ```powershell

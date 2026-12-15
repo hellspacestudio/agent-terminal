@@ -167,7 +167,11 @@ def ask_claude(prompt: str) -> str:
                         "--strict-mcp-config"],
                        input=prompt, capture_output=True, text=True, encoding="utf-8", timeout=900)
     if r.returncode != 0:
-        raise RuntimeError(f"Claude could not write the story (exit {r.returncode}): {(r.stderr or r.stdout).strip()[:300]}")
+        why = (r.stderr or r.stdout).strip()
+        if "login" in why.lower() or "logged in" in why.lower():
+            raise RuntimeError("the claude command on this PC is not signed in. Open PowerShell, run "
+                               f"\"{exe}\", type /login and sign in once; then press No again")
+        raise RuntimeError(f"Claude could not write the story (exit {r.returncode}): {why[:300]}")
     return r.stdout
 
 

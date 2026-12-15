@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hellspace studio hub</title>
-<meta name="claude:search" content="A one-page hub for a small horror Shorts studio: the latest videos to watch, the posting schedule, how the agent dashboard and its agents work, everyday commands, standing rules, where files live and known limits. Dark torchlit stone look with a blocky dungeon illustration. Also a project handbook, status page or cheat sheet.">
+<meta name="claude:search" content="A one-page hub for a small horror Shorts studio: the latest videos to watch, the posting schedule, how approval and the redo loop work, how the agent dashboard and its agents work, everyday commands, standing rules, where files live and known limits. Dark torchlit stone look with a blocky dungeon illustration. Also a project handbook, status page or cheat sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -131,6 +131,7 @@ footer{padding:24px max(5vw,16px);color:var(--dim);font-size:14px;border-top:1px
   <h2>Nothing goes public without you</h2>
   <ol class="steps">
     <li><b>On your PC:</b> open the review page at <code>http://127.0.0.1:8771</code> while the dashboard runs. Watch each video, type changes in its chat, press <b>Yes, upload it</b> or <b>No</b>.</li>
+    <li><b>No</b> never stops the work and never patches the video: the Writer agent re-watches the reference videos in your vault, rewrites the story with your comments, and the Producer records and renders a whole new version. It comes back for your Yes or No, again and again until you say Yes. Old versions are kept.</li>
     <li>Only videos with a Yes are hosted and scheduled in Metricool. The upload step checks the Yes itself.</li>
     <li>Every post is scheduled with auto-publish off. At posting time Metricool sends a notification to your phone.</li>
     <li><b>On your phone:</b> open the notification in the Metricool app (signed in) and tap publish. That is the moment it goes public.</li>
@@ -180,7 +181,7 @@ footer{padding:24px max(5vw,16px);color:var(--dim);font-size:14px;border-top:1px
   <ol class="steps" id="history"></ol>
 </div></section>
 
-<footer>Private page: only you can open it while signed in to Claude. Last updated 14 Dec 2026.</footer>
+<footer>Private page: only you can open it while signed in to Claude. Last updated 15 Dec 2026.</footer>
 
 <script>
 {
@@ -222,6 +223,7 @@ document.getElementById("sched").innerHTML = SCHED.map(r => `<tr>${r.map(c => `<
 const AGENTS = [
   ["Producer", "Records narration and renders the Shorts in Blender. Shows progress per frame."],
   ["Runner", "Runs every command sent to the dashboard, including the ones Claude runs for you, and streams the output back."],
+  ["Writer", "When you press No: re-watches the reference videos (transcripts in your vault), rewrites the Short with your feedback and sends it back through the whole pipeline."],
   ["DryRun", "Simulates a job without running it: lists each step in order and flags anything risky or likely to fail."],
   ["Trend watchdog", "Reads Noobified, Kip Stories, Baseplate and Saxx every hour and writes notes to your Obsidian vault."],
   ["Video analyst", "Turns those notes into 'What performs best' and style notes. Never invents performance data."],
@@ -272,7 +274,9 @@ document.getElementById("filelist").innerHTML = FILES.map(r => `<tr>${r.map(c =>
 
 const LIMITS = [
   "The review page with chat and yes/no only opens on the PC, not on your phone.",
-  "Change requests you type are saved; Claude or the Monday task acts on them. No agent edits videos on its own.",
+  "A comment alone changes nothing until you press No: then the Writer makes a whole new version that answers every comment.",
+  "Reference videos are read from their YouTube captions, not watched frame by frame: a video without captions is skipped.",
+  "The Writer uses your Claude plan to write; if Claude can't be reached, the old version stays and the card says why.",
   "Every video uses the same dungeon set, cast and camera plan; only the story, voice and captions change.",
   "The narration is the built-in Windows voice: clear, but robotic.",
   "Posting needs your tap in the Metricool app. Nothing auto-publishes.",
@@ -295,6 +299,7 @@ const HISTORY = [
   "Job inbox: every command and render now runs through the dashboard (Runner, Producer).",
   "DryRun agent and four rounds of testing with edge cases.",
   "Review page with video player, chat and yes/no approval.",
+  "No starts a full redo: Writer agent, reference transcripts in the vault, new render, back for approval.",
 ];
 document.getElementById("history").innerHTML = HISTORY.map(t => `<li>${esc(t)}</li>`).join("");
 }

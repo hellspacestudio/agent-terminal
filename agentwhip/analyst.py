@@ -195,6 +195,12 @@ def run(root: Path, items: list[dict], niche: str, styles: dict[str, str], conte
             "## What seems to drive it", "", "Observations, not proof.", "", *[f"- {d}" for d in drivers or ["Nothing stands out in what could be read."]], "",
             "## My notes", "", mine, "", "## Related", "",
             *([f"- [[{style}]]"] if style else []), "- [[What performs best]]", ""]
+        try:                       # keep the transcript shorts/references.py added (it is last in the note)
+            old = path.read_text(encoding="utf-8")
+            if "\n## Transcript" in old:
+                body.append(old[old.index("\n## Transcript") + 1:].rstrip("\n") + "\n")
+        except OSError:
+            pass
         path.write_text("\n".join(body), encoding="utf-8")
 
     # ---- the cross-video summary
