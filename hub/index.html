@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hellspace studio hub</title>
+<meta name="claude:search" content="A one-page hub for a small horror Shorts studio: the latest videos to watch, the posting schedule, how the agent dashboard and its agents work, everyday commands, standing rules, where files live and known limits. Dark torchlit stone look with a blocky dungeon illustration. Also a project handbook, status page or cheat sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#191512;--band:#211b16;--card:#2a221c;--line:#3a3028;--ink:#efe6da;--dim:#b9ab9a;--teal:#5fc0a2;--red:#ef5a4c;--torch:#f0a24a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(32px,7vw,50px)}
+h2{font-size:clamp(24px,4.6vw,34px)}
+h3{font-size:19px;margin-top:1.2em}
+p{margin:.4em 0 .9em}
+a{color:var(--teal)}
+code{font:14px/1.4 Consolas,monospace;background:#120f0c;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:#120f0c;border:1px solid var(--line);border-radius:10px;padding:12px;margin:.4em 0 1em}
+pre code{background:none;padding:0;overflow-wrap:normal;white-space:pre}
+.band{padding-block:clamp(28px,5vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.band:nth-of-type(even){background:var(--band)}
+.wrap{max-width:1040px;margin:0 auto}
+nav{position:sticky;top:0;z-index:5;background:rgba(25,21,18,.96);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);scrollbar-width:none}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:99px;background:var(--card);font-size:14px;min-height:36px}
+nav a:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:center}
+.hero svg{width:100%;height:auto;display:block;border-radius:14px}
+.lead{font-size:18px;color:var(--dim)}
+.status{display:grid;gap:10px;margin-top:16px}
+.st{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:12px;padding:12px 14px}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:7px;background:var(--teal)}
+.dot.you{background:var(--red)}.dot.wait{background:var(--torch)}
+.st b{display:block}
+.st span{color:var(--dim);font-size:15px}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.vid{background:var(--card);border-radius:14px;overflow:hidden}
+.vid video{width:100%;aspect-ratio:9/16;background:#000;display:block}
+.vid div{padding:12px 14px}
+.vid h3{margin:0 0 4px;font-size:18px}
+.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;background:#3a3028;margin:4px 0}
+.tag.ok{background:#1f3d33}.tag.you{background:#4a211d}
+.vid ol{margin:8px 0 0;padding-left:20px;color:var(--dim);font-size:15px}
+.steps{display:grid;gap:8px;counter-reset:s;padding:0;list-style:none}
+.steps li{counter-increment:s;background:var(--card);border-radius:12px;padding:12px 14px 12px 52px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#0d1a15;font-weight:700;display:grid;place-items:center;font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.agent{background:var(--card);border-radius:12px;padding:12px 14px}
+.agent b{font-family:"Chakra Petch",Inter,sans-serif;font-size:18px}
+.agent span{display:block;color:var(--dim);font-size:15px}
+.bars{display:grid;gap:6px;margin:.6em 0 1em}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:4px;background:var(--teal)}
+.bar.tt i{background:var(--torch)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600}
+.rule{border-left:4px solid var(--red);background:var(--card);border-radius:0 12px 12px 0;padding:10px 14px;margin:8px 0}
+.copy{float:right;font:13px Inter,sans-serif;background:#3a3028;color:var(--ink);border:0;border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.note{font-size:14px;color:var(--dim)}
+footer{padding:24px max(5vw,16px);color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:720px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:300px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--dim);white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav><div class="scroll">
+  <a href="#now">Now</a><a href="#videos">Videos</a><a href="#schedule">Schedule</a><a href="#approve">Approving</a>
+  <a href="#system">How it works</a><a href="#agents">Agents</a><a href="#commands">Commands</a><a href="#rules">Rules</a>
+  <a href="#files">Files</a><a href="#limits">Limits</a><a href="#log">History</a>
+</div></nav>
+
+<section class="band" id="now"><div class="wrap hero">
+  <div>
+    <h1>Your Shorts studio, in your pocket</h1>
+    <p class="lead">Blocky dungeon-rule horror Shorts, made free on your PC by an agent team and posted to TikTok and YouTube only after you tap yes.</p>
+    <div class="status" id="status"></div>
+  </div>
+  <svg viewBox="0 0 400 300" role="img" aria-label="A blocky hero stands in a torchlit stone corridor while two red eyes watch from the dark">
+    <defs>
+      <radialGradient id="glow" cx=".18" cy=".35" r=".55"><stop offset="0" stop-color="#f0a24a" stop-opacity=".55"/><stop offset="1" stop-color="#f0a24a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c231c"/><stop offset="1" stop-color="#4a3a2c"/></linearGradient>
+    </defs>
+    <rect width="400" height="300" fill="#120e0b"/>
+    <polygon points="0,0 150,95 250,95 400,0" fill="#2a211a"/>
+    <polygon points="0,300 150,195 250,195 400,300" fill="url(#floor)"/>
+    <polygon points="0,0 150,95 150,195 0,300" fill="#3a2e24"/>
+    <polygon points="400,0 250,95 250,195 400,300" fill="#30261e"/>
+    <rect x="150" y="95" width="100" height="100" fill="#0a0807"/>
+    <g stroke="#1d1712" stroke-width="2" opacity=".7">
+      <line x1="0" y1="75" x2="150" y2="125"/><line x1="0" y1="160" x2="150" y2="160"/><line x1="0" y1="235" x2="150" y2="185"/>
+      <line x1="60" y1="38" x2="60" y2="262"/><line x1="110" y1="69" x2="110" y2="223"/>
+      <line x1="400" y1="75" x2="250" y2="125"/><line x1="400" y1="160" x2="250" y2="160"/><line x1="340" y1="38" x2="340" y2="262"/>
+    </g>
+    <rect width="400" height="300" fill="url(#glow)"/>
+    <rect x="62" y="96" width="9" height="26" fill="#6b4a2c"/><rect x="59" y="84" width="15" height="14" rx="3" fill="#ffd27a"/>
+    <circle cx="186" cy="140" r="4.5" fill="#ef5a4c"/><circle cx="208" cy="140" r="4.5" fill="#ef5a4c"/>
+    <ellipse cx="200" cy="268" rx="46" ry="9" fill="#0d0a08" opacity=".7"/>
+    <rect x="178" y="226" width="20" height="40" fill="#4b3a33"/><rect x="202" y="226" width="20" height="40" fill="#3f302a"/>
+    <rect x="170" y="170" width="60" height="58" fill="#4c9a7a"/><rect x="170" y="170" width="12" height="58" fill="#5fb391"/>
+    <rect x="152" y="172" width="18" height="50" fill="#448a6d"/><rect x="230" y="172" width="18" height="50" fill="#3b7a60"/>
+    <rect x="176" y="124" width="48" height="46" fill="#d9a05e"/><rect x="176" y="124" width="48" height="8" fill="#e6b475"/>
+    <rect x="188" y="142" width="7" height="8" fill="#1b130d"/><rect x="205" y="142" width="7" height="8" fill="#1b130d"/>
+  </svg>
+</div></section>
+
+<section class="band" id="videos"><div class="wrap">
+  <h2>Watch the videos</h2>
+  <p>Each video is the exact file that gets posted. Tap play; sound on.</p>
+  <div class="vids" id="vids"></div>
+  <p class="note">The review page with chat and yes/no buttons lives on your PC (see Approving). This phone page shows the videos and their state as of the last update.</p>
+</div></section>
+
+<section class="band" id="schedule"><div class="wrap">
+  <h2>When they post</h2>
+  <p>Metricool's best-time data for your accounts (Pacific time) puts TikTok at <b>10:00</b> and YouTube at <b>16:00</b>, Wednesday to Friday. Weekends score about half.</p>
+  <h3>Best hours, Wednesday (relative)</h3>
+  <div class="bars" id="bars"></div>
+  <p class="note">Your accounts are new, so this is Metricool's general data, not your own audience yet. The weekly task re-checks it every Monday.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Video</th><th>TikTok</th><th>YouTube</th><th>State</th></tr></thead><tbody id="sched"></tbody></table></div>
+</div></section>
+
+<section class="band" id="approve"><div class="wrap">
+  <h2>Nothing goes public without you</h2>
+  <ol class="steps">
+    <li><b>On your PC:</b> open the review page at <code>http://127.0.0.1:8771</code> while the dashboard runs. Watch each video, type changes in its chat, press <b>Yes, upload it</b> or <b>No</b>.</li>
+    <li>Only videos with a Yes are hosted and scheduled in Metricool. The upload step checks the Yes itself.</li>
+    <li>Every post is scheduled with auto-publish off. At posting time Metricool sends a notification to your phone.</li>
+    <li><b>On your phone:</b> open the notification in the Metricool app (signed in) and tap publish. That is the moment it goes public.</li>
+  </ol>
+</div></section>
+
+<section class="band" id="system"><div class="wrap">
+  <h2>How the studio works</h2>
+  <p>Everything runs through <b>agentwhip</b>, the terminal dashboard in the <code>agent-terminal</code> project. Jobs, renders, dry runs and reviews all show up there, where agents can be watched, whipped (more priority) or incinerated (stopped and replaced).</p>
+  <ol class="steps">
+    <li><b>Monday 9:00:</b> a scheduled Claude task reads your Obsidian research notes and last week's results, then writes 3 new stories with checked hooks and titles.</li>
+    <li>Narration is recorded with the free Windows voice; the Producer agent renders each video in Blender.</li>
+    <li>The videos appear on the review page for your yes or no, and your change requests.</li>
+    <li>Approved videos are hosted for free (vidIQ upload, 0 credits) and scheduled in Metricool for Wednesday to Friday.</li>
+    <li>The Git keeper saves a restore point; the Trend watchdog keeps reading channels in your niche every hour.</li>
+  </ol>
+</div></section>
+
+<section class="band" id="agents"><div class="wrap">
+  <h2>The agent team</h2>
+  <div class="grid2" id="agentlist"></div>
+</div></section>
+
+<section class="band" id="commands"><div class="wrap">
+  <h2>Everyday commands</h2>
+  <p>Run these in PowerShell inside <code>Documents\GitHub\agent-terminal</code>.</p>
+  <div id="cmds"></div>
+</div></section>
+
+<section class="band" id="rules"><div class="wrap">
+  <h2>Standing rules every agent follows</h2>
+  <div id="rulelist"></div>
+</div></section>
+
+<section class="band" id="files"><div class="wrap">
+  <h2>Where things live</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>What</th><th>Where</th></tr></thead><tbody id="filelist"></tbody></table></div>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap">
+  <h2>What it can't do (yet)</h2>
+  <div id="limitlist"></div>
+</div></section>
+
+<section class="band" id="log"><div class="wrap">
+  <h2>What was built, in order</h2>
+  <ol class="steps" id="history"></ol>
+</div></section>
+
+<footer>Private page: only you can open it while signed in to Claude. Last updated 14 Dec 2026.</footer>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STATUS = [
+  ["you", "Approve two new Shorts", "Short 2 and Short 3 are rendered and waiting for your Yes on the review page before anything is uploaded."],
+  ["wait", "Short 1 posts Wednesday 16 Dec", "TikTok 10:00 and YouTube 16:00 Pacific. Tap publish on the Metricool notification."],
+  ["ok", "Next batch: Monday 21 Dec, 9:00", "The weekly task makes and schedules 3 more. The PC must be on with the Claude app open."],
+];
+document.getElementById("status").innerHTML = STATUS.map(([k, t, d]) =>
+  `<div class="st"><i class="dot ${k}"></i><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join("");
+
+const VIDS = [
+  {file: "short01.mp4", title: "Never Answer Your Name on Floor 3", tag: ["ok", "Scheduled Wed 16 Dec"], hook: "hook 63 · title 100",
+   lines: ["If you hear your name in this dungeon, you have ten seconds before you never leave.", "Everyone says it's a trap. My brother laughed, and kept walking.", "On floor three, I heard my name. In his voice.", "I ran. He never came up.", "And tonight... it isn't calling mine."]},
+  {file: "short02.mp4", title: "Never Count to 40 on These Stairs", tag: ["you", "Waiting for your Yes"], hook: "hook 62 · title 100",
+   lines: ["If you count to 40 on these stairs, you have 10 seconds before something counts back.", "My brother thought it was a joke. He counted anyway.", "At thirty nine, I heard forty. Not in his voice.", "I ran down. He kept climbing.", "And last night... I heard forty one."]},
+  {file: "short03.mp4", title: "Never Follow the Dark on Floor 2", tag: ["you", "Waiting for your Yes"], hook: "hook 55 · title 100",
+   lines: ["If the torches in this dungeon go out, you have 3 seconds before the dark finds you.", "My brother said it was just the wind, and walked on.", "Then the last torch died. Something breathed behind me.", "I ran for the light. He stayed in the dark.", "And tonight... my torch is flickering."]},
+];
+document.getElementById("vids").innerHTML = VIDS.map(v => `<article class="vid">
+  <video src="videos/${esc(v.file)}" controls playsinline preload="metadata"></video>
+  <div><h3>${esc(v.title)}</h3><span class="tag ${v.tag[0]}">${esc(v.tag[1])}</span> <span class="note">${esc(v.hook)}</span>
+  <details><summary>Narration</summary><ol>${v.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ol></details></div></article>`).join("");
+
+const HOURS = [["TikTok 10:00", 1432, "tt"], ["TikTok 18:00", 1386, "tt"], ["TikTok 12:00", 1359, "tt"], ["YouTube 16:00", 12033, ""], ["YouTube 15:00", 11147, ""], ["YouTube 14:00", 10385, ""]];
+const maxOf = n => n.includes("TikTok") ? 1432 : 12033;
+document.getElementById("bars").innerHTML = HOURS.map(([n, v, c]) =>
+  `<div class="bar ${c}"><span>${esc(n)}</span><i style="width:${(v / maxOf(n) * 100).toFixed(0)}%"></i><span>${(v / maxOf(n) * 100).toFixed(0)}%</span></div>`).join("");
+
+const SCHED = [
+  ["Short 1: Floor 3", "Wed 16 Dec 10:00", "Wed 16 Dec 16:00", "Scheduled"],
+  ["Short 2: 40 stairs", "Thu 17 Dec 10:00", "Thu 17 Dec 16:00", "Planned, needs your Yes"],
+  ["Short 3: Follow the dark", "Fri 18 Dec 10:00", "Fri 18 Dec 16:00", "Planned, needs your Yes"],
+  ["Next 3 (weekly task)", "Wed to Fri 10:00", "Wed to Fri 16:00", "Made Mon 21 Dec"],
+];
+document.getElementById("sched").innerHTML = SCHED.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+
+const AGENTS = [
+  ["Producer", "Records narration and renders the Shorts in Blender. Shows progress per frame."],
+  ["Runner", "Runs every command sent to the dashboard, including the ones Claude runs for you, and streams the output back."],
+  ["DryRun", "Simulates a job without running it: lists each step in order and flags anything risky or likely to fail."],
+  ["Trend watchdog", "Reads Noobified, Kip Stories, Baseplate and Saxx every hour and writes notes to your Obsidian vault."],
+  ["Video analyst", "Turns those notes into 'What performs best' and style notes. Never invents performance data."],
+  ["Git keeper", "Makes a save point every 30 minutes when something changed. Can roll back or archive old files, only after a yes."],
+  ["Culler", "Proposes retiring duplicate or idle agents. You confirm with k, undo with u."],
+  ["Scout, Cutter, Pixel", "Stand-in research, editing and 3D agents (simulated for now)."],
+];
+document.getElementById("agentlist").innerHTML = AGENTS.map(([n, d]) => `<div class="agent"><b>${esc(n)}</b><span>${esc(d)}</span></div>`).join("");
+
+const CMDS = [
+  ["Start the dashboard", "python -m agentwhip --config agents.watchdog.toml"],
+  ["Send any command through it", "python -m agentwhip.send --title \"Check disk\" -- powershell -NoProfile -Command \"Get-PSDrive C\""],
+  ["Dry run first (runs nothing)", "python -m agentwhip.send --dry-run -- git push origin main"],
+  ["Render a Short", "python -m agentwhip.send --role video --title \"render short04\" -- python shorts/pipeline.py videos/short04"],
+  ["Test stills only", "python -m agentwhip.send --role video -- python shorts/pipeline.py videos/short04 --stills"],
+  ["Is a video approved?", "python -m agentwhip.review check videos/short02"],
+  ["Make a save point", "python -m agentwhip.gitkeeper --repo . save \"what changed\""],
+  ["List save points", "python -m agentwhip.gitkeeper --repo . savepoints"],
+];
+document.getElementById("cmds").innerHTML = CMDS.map(([t, c], i) =>
+  `<h3>${esc(t)}</h3><pre><button class="copy" data-i="${i}" type="button">Copy</button><code>${esc(c)}</code></pre>`).join("");
+document.getElementById("cmds").addEventListener("click", e => {
+  const b = e.target.closest(".copy"); if (!b) return;
+  navigator.clipboard.writeText(CMDS[b.dataset.i][1]).then(() => b.textContent = "Copied", () => b.textContent = "Select and copy");
+});
+
+const RULES = [
+  ["Everything free", "No paid credits. Blender, the Windows voice, vidIQ's free upload and Metricool scheduling only. Credits are checked before and after every run."],
+  ["No blind retries", "If something fails, work out why and change the approach. Replacement agents are told why the last attempt stopped."],
+  ["You approve every post", "Videos need your Yes on the review page, and each post waits for your tap in Metricool."],
+  ["Keep it local", "The agent-terminal project is never pushed to GitHub unless you ask."],
+  ["Original stories only", "Other channels are studied for structure, never copied."],
+  ["Private stays private", "Your email and passwords are never typed or sent anywhere by an agent."],
+];
+document.getElementById("rulelist").innerHTML = RULES.map(([t, d]) => `<div class="rule"><b>${esc(t)}.</b> ${esc(d)}</div>`).join("");
+
+const FILES = [
+  ["Project", "Documents\\GitHub\\agent-terminal"],
+  ["Videos", "agent-terminal\\videos\\short01, short02, short03 (story, narration, stills, short.mp4, review.json)"],
+  ["Schedule log", "agent-terminal\\videos\\schedule-log.md"],
+  ["Agent rules", "agent-terminal\\CLAUDE.md"],
+  ["Research vault", "C:\\Hellspace\\Viral Research (Obsidian)"],
+  ["Weekly task", "Claude app sidebar, Scheduled: Weekly dungeon Shorts"],
+  ["Prompt Master button", ".claude\\mods\\prompt-master-button (Code tab, every session)"],
+  ["Review page", "http://127.0.0.1:8771 on the PC while the dashboard runs"],
+];
+document.getElementById("filelist").innerHTML = FILES.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+
+const LIMITS = [
+  "The review page with chat and yes/no only opens on the PC, not on your phone.",
+  "Change requests you type are saved; Claude or the Monday task acts on them. No agent edits videos on its own.",
+  "Every video uses the same dungeon set, cast and camera plan; only the story, voice and captions change.",
+  "The narration is the built-in Windows voice: clear, but robotic.",
+  "Posting needs your tap in the Metricool app. Nothing auto-publishes.",
+  "The PC must be on and awake, with the Claude app open, for the Monday task and the dashboard to run.",
+  "Best posting times are general data until your own accounts have history.",
+  "The dry-run agent reads commands, it does not follow scripts into every program they start: an unknown program is marked as unpredictable.",
+];
+document.getElementById("limitlist").innerHTML = LIMITS.map(t => `<div class="rule" style="border-color:var(--torch)">${esc(t)}</div>`).join("");
+
+const HISTORY = [
+  "agentwhip dashboard: agents with budgets, whip, incinerate and replace.",
+  "Web control room, Blender agent room, watchdog, shift commander and hand-offs.",
+  "Trend watchdog and video analyst writing to the Obsidian vault.",
+  "Drag-and-drop page to add agents while it runs.",
+  "Git keeper (save points, rollback, archive) and the culler.",
+  "Project moved into Documents\\GitHub\\agent-terminal, plus 11 YouTube skills.",
+  "Free video pipeline: Windows voice and Blender. First Short scheduled.",
+  "No-blind-retries rule in every agent; weekly Monday task.",
+  "Prompt Master button above the prompt box in every Code session.",
+  "Job inbox: every command and render now runs through the dashboard (Runner, Producer).",
+  "DryRun agent and four rounds of testing with edge cases.",
+  "Review page with video player, chat and yes/no approval.",
+];
+document.getElementById("history").innerHTML = HISTORY.map(t => `<li>${esc(t)}</li>`).join("");
+}
+</script>
+</body>
+</html>

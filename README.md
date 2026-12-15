@@ -310,6 +310,43 @@ press **u** to bring back the last one, with the tasks its twin has not started.
 It never takes the last agent of a role, a protected agent, or one you brought
 back. Every proposal, cull and restore goes to `logs/culls.jsonl`.
 
+## Sending jobs, dry runs and reviewing videos
+
+While the dashboard runs, every command can go through it. Three worker agents
+take the jobs: **Runner** (commands), **Producer** (video renders) and **DryRun**
+(simulations). Each job shows in the agent table and event log, and its output
+streams back to the terminal that sent it.
+
+```powershell
+python -m agentwhip.send --title "Check disk" -- powershell -NoProfile -Command "Get-PSDrive C"
+"Get-ChildItem videos" | python -m agentwhip.send --ps -
+python -m agentwhip.send --role video --title "render short04" -- python shorts/pipeline.py videos/short04
+python -m agentwhip.send --timeout 60 -- python slow_script.py
+```
+
+Add `--dry-run` to see what a job **would** do, step by step, without running
+anything. Risky steps (deletes, overwrites, pushes, network calls) are flagged:
+
+```powershell
+python -m agentwhip.send --dry-run -- git push origin main
+```
+
+`send` exits with the job's own exit code, or 3 if no dashboard picked the job
+up. Jobs and their logs are in `inbox/` and `outbox/` (not in Git).
+
+**Review page.** The dashboard also serves http://127.0.0.1:8771 (only on this
+PC). It shows every Short in `videos/` with a player, the narration, a chat box
+for change requests and **Yes, upload it** / **No** buttons. Decisions are kept
+in `videos/<name>/review.json`. Scripts check them before uploading:
+
+```powershell
+python -m agentwhip.review check videos/short02      # exit 0 only if approved
+python -m agentwhip.review reply videos/short02 "Done: eyes appear sooner"
+python -m agentwhip.review status videos/short02 scheduled "Thu 17 Dec"
+```
+
+Options: `--review-port 8771`, `--no-review`, `--no-inbox`.
+
 ## Testing without the screen
 
 ```powershell
