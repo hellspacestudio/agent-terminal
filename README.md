@@ -538,3 +538,21 @@ Bilibili, Xiaohongshu, GitHub and Web, each with its status. Agent Reach only re
 Monitoring: the Trend Watchdog searches Reddit, Twitter/X and Instagram once per scan
 (`agents.watchdog.toml`). Reading on request: any job can run `agent-reach <platform> <action>`.
 From the command line: `python -m agentwhip.platforms status`.
+
+## Links, Characters, Miniseries and Revenue (review page)
+
+- **Links**: paste account or video links (YouTube, TikTok, Instagram, Twitter/X, Reddit, Facebook and any other
+  site). Each gets a note in `C:\Hellspace\Viral Research\Links\Accounts|Videos` (frontmatter: url, type, platform,
+  date_added, status; plus a "My notes" section) and a Writer job, `shorts/replicate.py`: research through Agent Reach,
+  then an original script in your style, written into the note and `runtime/links/<id>/story.json`.
+  Queue: `runtime/links.json` (`python -m agentwhip.links`). Statuses: queued, researching, writing, done, needs
+  sign-in, failed (Retry).
+- **Characters**: name, role description and 3D model (.glb best; .gltf, .fbx, .obj, .blend) per character, in
+  `characters/`. The project reads `characters/characters.json`; model files stay out of git. Episodes use the roles.
+- **Miniseries**: drop series bibles (.md, .txt, .docx, .json). Each is saved in `series/<id>/`; "Make episodes"
+  queues `shorts/episode.py` for the Writer per episode, which writes `videos/<id>-eNN/story.json` and queues its render
+  for the Producer. Progress (writing, waiting to render, rendering %, ready) shows per episode.
+- **Revenue**: posted Shorts show YouTube estimated revenue from Metricool, with its period, from `runtime/revenue.json`
+  (`python -m agentwhip.revenue save <file>`; Claude fetches it through the Metricool connector). No TikTok revenue.
+
+The Writer's jobs use the `claude` command: sign it in once (`claude`, then `/login`) or they fail with that reason.

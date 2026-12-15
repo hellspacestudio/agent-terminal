@@ -33,7 +33,7 @@ WORKERS = {   # role in a job -> the agent that runs it
     "video": ("Producer", "Makes the Shorts: narration, Blender stills and renders", 3600),
     "animation": ("Animator", "Rigs and animates the characters and sets their 2D faces so they look alive", 1800),
     "dryrun": ("DryRun", "Simulates a job and reports what it would do, without running it", 300),
-    "writer": ("Writer", "Rewrites a rejected Short: re-watches the references (YouTube captions, then Agent Reach), writes a new version, sends it through the pipeline", 3600),
+    "writer": ("Writer", "Rewrites rejected Shorts, researches and replicates your linked accounts and videos, and writes miniseries episodes from series bibles (YouTube captions, then Agent Reach)", 3600),
 }
 DRYRUN = Path(__file__).with_name("dryrun.py")
 GIT_DIRS = [r"C:\Program Files\Git\cmd"]   # Git is installed here but not always on PATH; jobs and dry runs both get it
