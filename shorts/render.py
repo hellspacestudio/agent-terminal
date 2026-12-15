@@ -7,7 +7,7 @@ the narration, sound effects and music moved over from the 3D scene, and the wor
 as sharp 2D text (outline, shadow, a small pop when each chunk appears, key words in yellow). 3D
 captions would be blurred by the depth of field.
 
---stills renders one PNG per shot (middle of the shot, half size) as stillN.png for a quick check.
+--stills renders one PNG per shot (middle of the shot, half size, no captions) as stillN.png for a quick check.
 Without it, renders short.mp4 with sound.
 """
 import bpy, json, os, sys
@@ -86,11 +86,21 @@ if STILLS:
     except (AttributeError, TypeError):
         pass
     r.image_settings.file_format = "PNG"
+    # A still render of the edit shows the 3D scene at its own saved frame, so stills render the
+    # 3D scene directly with each shot's camera (no captions; the MP4 has them).
+    m = main.render
+    m.resolution_x, m.resolution_y, m.resolution_percentage = 1080, 1920, 50
+    try:
+        m.image_settings.media_type = "IMAGE"
+    except (AttributeError, TypeError):
+        pass
+    m.image_settings.file_format = "PNG"
     for sh in T["shots"]:
         f = (sh["start"] + sh["end"]) // 2
-        ed.frame_set(f)
-        r.filepath = os.path.join(FOLDER, f"still{sh['i'] + 1}.png")
-        bpy.ops.render.render(write_still=True, scene=ed.name)
+        main.frame_set(f)
+        main.camera = bpy.data.objects[sh["camera"]]
+        m.filepath = os.path.join(FOLDER, f"still{sh['i'] + 1}.png")
+        bpy.ops.render.render(write_still=True, scene=main.name)
         print(f"Append frame {sh['end']}", flush=True)            # progress for the pipeline
     print(f"STILLS {len(T['shots'])}")
 else:

@@ -46,7 +46,7 @@ FACES = {
 POSTURE = {
     "neutral": (0.0, 0.0, 0.0, 0.0, 0.0),
     "happy": (-0.03, -0.08, 0.08, 0.035, 0.0),
-    "sad": (0.16, 0.38, 0.0, 0.0, 0.0),
+    "sad": (0.12, 0.22, 0.0, 0.0, 0.0),
     "scared": (0.18, 0.12, 0.25, 0.0, 0.018),
     "shocked": (-0.12, -0.18, 0.45, 0.0, 0.006),
     "angry": (0.12, 0.05, 0.15, 0.0, 0.004),
@@ -367,7 +367,7 @@ for sh in SHOTS_T:
                 d = tgt - S.head(loc)
                 want = wrap(S.yaw_to(d) - yaw)
                 hy = max(-1.0, min(1.0, want)) + sy * 0.25
-                hp = -math.atan2(d.z, max(0.1, d.xy.length)) * 0.6
+                hp = max(-0.25, min(0.25, -math.atan2(d.z, max(0.1, d.xy.length)) * 0.6))
             else:
                 hy, hp = sy, sp
             nod = 0.0

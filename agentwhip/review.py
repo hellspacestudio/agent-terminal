@@ -31,6 +31,7 @@ from pathlib import Path
 
 from . import auditor as au
 from . import credits as cr
+from . import platforms as pf
 
 PAGE =(Path(__file__).with_name("review.html")).read_text(encoding="utf-8")
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
@@ -231,6 +232,8 @@ class ReviewPage:
                     s["log"] = [e for e in au.load()["events"]][-8:][::-1]
                     s["probe"] = getattr(page, "probe_result", None)
                     return self._json(200, s)
+                if path == "/platforms":
+                    return self._json(200, {"platforms": pf.status(refresh=params.get("refresh") == "1")})
                 if path == "/credits":
                     names = [f.name for f in page.videos.glob("*") if f.is_dir() and NAME.match(f.name)]
                     return self._json(200, cr.overview(names))
@@ -270,6 +273,15 @@ class ReviewPage:
                     folder = page.folder(str(body.get("video", "")))
                 except ValueError:
                     return self._json(400, {"error": "the request was garbled; try again"})
+                if self.path == "/platforms/action":            # Platforms section: connect, sign in, test...
+                    try:
+                        msg = pf.start(str(body.get("action", "")), str(body.get("channel", "")),
+                                       notify=lambda t: page._notes.put(("REVIEW", t)))
+                    except ValueError as exc:
+                        return self._json(400, {"error": str(exc)})
+                    except RuntimeError as exc:
+                        return self._json(409, {"error": str(exc)})
+                    return self._json(202, {"ok": True, "busy": msg})
                 if self.path == "/credits/pause":              # the Pause / Resume button: not tied to one video
                     paused = body.get("paused")
                     if not isinstance(paused, bool):

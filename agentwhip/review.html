@@ -51,6 +51,21 @@
   #audit a.btn { color:#fff; background:#3b4250; padding:10px 16px; border-radius:8px; text-decoration:none; }
   #audit .probe { font-size:13px; }
   #audit details { margin-top:8px; color:var(--dim); font-size:12px; }
+  #platforms { margin:12px 20px 0; }
+  #platforms details { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+  #platforms summary { cursor:pointer; }
+  #platforms .hint { color:var(--dim); font-size:13px; margin:8px 0; }
+  .plat { display:grid; grid-template-columns:150px 1fr auto; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+  .plat .what { color:var(--dim); font-size:12px; }
+  .plat .msg { font-size:12px; color:#cfd3da; grid-column:1 / -1; }
+  .plat .msg.bad { color:#ff8a80; }
+  .pbadge { font-size:12px; padding:2px 8px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; }
+  .pbadge.on { background:#1d3b29; border-color:var(--yes); }
+  .pbadge.off { background:#2a2f38; }
+  .pbadge.warn { background:#3a3019; border-color:var(--accent); }
+  .pbtns { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .pbtns button { padding:6px 10px; font-size:13px; background:#3b4250; }
+  .pbtns button.main { background:var(--yes); }
   #credits { position:sticky; top:0; z-index:5; display:flex; gap:12px; align-items:center; flex-wrap:wrap;
              padding:10px 20px; background:#15181d; border-bottom:1px solid var(--line); }
   #credits .state { flex:1; min-width:220px; font-size:14px; }
@@ -79,6 +94,14 @@
 </header>
 <div id="audit" hidden></div>
 <div id="credits"><div class="state">Checking credit use…</div></div>
+<section id="platforms">
+  <details id="platformsBox">
+    <summary><b>Platforms</b> <span id="platSummary">(loading…)</span></summary>
+    <p class="hint">What your agents can read through Agent Reach. It only reads; it never posts. Sign-in always
+      happens on the platform's own page, in Agent Reach's Chrome window: you type your password there, never here.</p>
+    <div id="platList"></div>
+  </details>
+</section>
 <main id="list"><div class="empty">Loading…</div></main>
 <script>
 const TOKEN = "__TOKEN__";
@@ -199,6 +222,43 @@ async function credits() {
 }
 credits();
 setInterval(credits, 3000);
+
+// Platforms: status from Agent Reach, and buttons that run its connect / sign-in / test steps.
+const platList = document.getElementById("platList"), platSummary = document.getElementById("platSummary");
+let platSig = "";
+async function platAct(channel, action) {
+  try { await api("/platforms/action", { channel, action }); } catch (e) { alert(e.message); }
+  platSig = ""; platforms();
+}
+async function platforms(refresh) {
+  let rows;
+  try { rows = (await api("/platforms" + (refresh ? "?refresh=1" : ""))).platforms; } catch (e) { platSummary.textContent = "(cannot read: " + e.message + ")"; return; }
+  const sig = JSON.stringify(rows);
+  if (sig === platSig) return;
+  platSig = sig;
+  const on = rows.filter(r => r.connected).length;
+  platSummary.textContent = `${on} of ${rows.length} connected` + (rows.some(r => r.busy) ? " · working…" : "");
+  platList.replaceChildren(...rows.map(r => {
+    const cls = r.connected ? "on" : ["needs_login", "cooldown", "needs_user_action", "unverified", "needs_setup"].includes(r.status) ? "warn" : "off";
+    const b = [];
+    if (r.status === "not_added" || r.status === "needs_setup") b.push(el("button", { class: "main", onclick: () => platAct(r.channel, "connect") }, "Connect"));
+    if (r.login && r.status !== "not_added") {
+      b.push(el("button", { class: r.status === "needs_login" ? "main" : "", onclick: () => platAct(r.channel, "signin") }, "Sign in"));
+      if (r.last && r.last.what === "signin" && r.last.ok) b.push(el("button", { class: "main", onclick: () => platAct(r.channel, "signed_in") }, "I've signed in"));
+      b.push(el("button", { onclick: () => { if (confirm("Sign out of " + r.title + " in the Agent Reach browser?")) platAct(r.channel, "signout"); } }, "Sign out"));
+    }
+    if (r.status !== "not_added") b.push(el("button", { onclick: () => platAct(r.channel, "test") }, "Test"));
+    b.forEach(x => x.disabled = !!r.busy);
+    return el("div", { class: "plat" },
+      el("div", {}, el("div", {}, r.title), el("div", { class: "what" }, r.login ? "sign-in: " + r.login : "no sign-in needed")),
+      el("div", {}, el("span", { class: "pbadge " + cls }, r.busy ? "⏳ " + r.busy : r.label), " ", el("span", { class: "what" }, r.does)),
+      el("div", { class: "pbtns" }, b),
+      r.last || r.problems.length ? el("div", { class: "msg" + (r.last && !r.last.ok ? " bad" : "") },
+        r.last ? `${r.last.time} ${r.last.text}` : r.problems.join("; ")) : null);
+  }));
+}
+platforms(true);
+setInterval(platforms, 4000);
 
 // The Auditor: when YouTube blocks or asks for a check, every agent's YouTube requests are paused
 // and this panel says what to do. "I've checked, try again" makes ONE test request; agents resume by themselves.

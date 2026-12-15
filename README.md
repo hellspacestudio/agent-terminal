@@ -317,8 +317,8 @@ back. Every proposal, cull and restore goes to `logs/culls.jsonl`.
 ## Sending jobs, dry runs and reviewing videos
 
 While the dashboard runs, every command can go through it. Three worker agents
-take the jobs: **Runner** (commands), **Producer** (video renders) and **DryRun**
-(simulations). Each job shows in the agent table and event log, and its output
+take the jobs: **Runner** (commands), **Producer** (video renders), **Animator**
+(rigging and animation, see below) and **DryRun** (simulations). Each job shows in the agent table and event log, and its output
 streams back to the terminal that sent it.
 
 ```powershell
@@ -363,13 +363,49 @@ Options: `--review-port 8771`, `--no-review`, `--no-inbox`.
    "What performs best", the transcripts, every earlier version and all your
    comments, and writes a new story. Its hook and title are scored; a weak or broken
    result gets one rewrite told exactly what was wrong.
-4. The Producer records the narration and renders the video from the start.
+4. The Producer records the narration and renders the video from the start (with the Animator).
 5. The card goes back to "Waiting for you" with a note on what changed. No again
    repeats the loop; Yes lets the daily task schedule it.
 
 If a stage fails, the old version is put back and the card says which stage failed;
 press No to try again. Test the writing part alone with
 `python shorts/redo.py videos/short02 --no-render` (while the dashboard runs).
+
+## How a Short is made (and the Animator)
+
+`shorts/pipeline.py` runs four stages. The Producer agent runs the pipeline and hands
+the middle stage to the **Animator** agent (role `animation`):
+
+1. **Narration.** `videos/<name>/voice/lineN.mp3` (ElevenLabs) if they are there, else the
+   free Windows voice (`shorts/voice.py`).
+2. **Set** (`shorts/build_scene.py`, Producer). A 1080x1920 dungeon with brick-and-stone
+   materials, torch light with flicker, fog, glow and depth of field. One shot per narration
+   line, timed to the voice; sound effects, ambience and music from `shorts/sfx/`.
+3. **Animator** (`shorts/animate.py`). Rigs every character (hips, spine, head, arms, legs)
+   and animates them: walks and runs, breathing, sway, look-arounds, heads that turn to whoever
+   matters, talk gestures and nods, and a posture for each mood. Each face is 2D: brows, eyes,
+   pupils, blinking lids and six mouths (flat, smile, frown, open, o, grit), switched to match
+   the mood, with lip flap while talking. Then it checks its work and writes
+   `animation_report.json`: every character on screen must move, blink in any shot over
+   3 seconds, and show the face its mood asks for. If not, the render does not start.
+4. **Render** (`shorts/render.py`, Producer). Cuts the shots together, draws sharp
+   word-by-word captions (key words in yellow) and writes `short.mp4`.
+   `--stills` renders one picture per shot instead, for a quick check.
+
+A story is `videos/<name>/story.json`: 8-12 lines, each picking a shot and a mood:
+
+```json
+{"text": "Then the far torches died one by one...", "shot": "dark", "with": ["brother"],
+ "mood": {"hero": "shocked", "brother": "scared"}, "caption": "ROWAN"}
+```
+
+Shots: hall, walk, talk, square (safe room with a crystal and villagers), stairs_down,
+stairs_run, dark (a shade comes out of the dark), gate, closeup, eyes. Moods: neutral,
+happy, sad, scared, shocked, angry, determined. The shot library is `shorts/shots.py`.
+
+Paid sounds are made by Claude through the connectors (agentwhip jobs cannot call them) and
+saved as files, so renders themselves never spend credits. The sound library in `shorts/sfx/`
+is shared by every Short.
 
 ## Credit budgets and the Pause button
 
@@ -480,3 +516,23 @@ python .claude\skills\yt-package\title.py --title "your title" --thumb "THUMB TE
 
 `hookscore.py` is tuned for talking-head and how-to hooks (numbers, "you", stakes). Story-style
 Shorts hooks score low on it by design, so read its score as a hint, not a verdict.
+
+## Platforms (Agent Reach)
+
+The review page has a **Platforms** section: YouTube, Twitter/X, Reddit, Instagram, Facebook,
+Bilibili, Xiaohongshu, GitHub and Web, each with its status. Agent Reach only reads; it never posts.
+
+- **Connect** installs what a platform needs (Node and OpenCLI for the sign-in platforms, kept
+  under `~/.agent-reach/tools`). The first time, Agent Reach's own Chrome window opens the Chrome
+  Web Store: click **Add to Chrome** there for the OpenCLI extension.
+- **Sign in** opens the platform's own login page in that Chrome window. You sign in there; then
+  press **I've signed in**. No password is ever typed into the page or stored by these tools; the
+  session stays in Agent Reach's Chrome profile (`~/.agent-reach/browser/profile`).
+- **Test** runs a live check (YouTube's goes through the Auditor). **Sign out** forgets the session.
+- Agent Reach's browser is CloakBrowser (the owner's choice; set with `agent-reach browser setup --retry-cloak`).
+  If its setup fails with CERTIFICATE_VERIFY_FAILED, set
+  `$env:SSL_CERT_FILE = "$env:APPDATA\uv\tools\agent-reach\Lib\site-packages\certifi\cacert.pem"` in that window first.
+
+Monitoring: the Trend Watchdog searches Reddit, Twitter/X and Instagram once per scan
+(`agents.watchdog.toml`). Reading on request: any job can run `agent-reach <platform> <action>`.
+From the command line: `python -m agentwhip.platforms status`.

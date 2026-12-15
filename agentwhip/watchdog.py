@@ -172,6 +172,8 @@ def _reach(args: list[str], timeout: float) -> list[dict]:
 
 
 def _reach_paced(args: list[str], timeout: float) -> list[dict]:
+    if args[0] != "youtube":          # other platforms: one search per source per scan, not YouTube's lane
+        return _reach(args, timeout)
     return auditor.call("public", _reach, args, timeout, what=f"Agent Reach {' '.join(args[:2])}", say=None)
 
 

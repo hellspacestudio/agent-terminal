@@ -25,7 +25,7 @@ GATE = Vector((40.0, 40.0, 0.0))          # boss gate hall; the gate is on the +
 GATE_HALF, GATE_H = 8.0, 10.0
 SC, R, TOP, STEP_H, STEP = Vector((60.0, 0.0, 0.0)), 2.2, 10.0, 0.35, math.radians(22)
 CORRIDOR_TORCH_X = (3, 9, 15, 21, 27)
-STAIR_TORCH_K = (2, 12, 22, 32)
+STAIR_TORCH_K = (1, 6, 11, 16, 22, 27, 32)
 
 SHOTS = ("hall", "walk", "talk", "square", "stairs_down", "stairs_run", "dark", "gate", "closeup", "eyes")
 MOODS = ("neutral", "happy", "sad", "scared", "shocked", "angry", "determined")
@@ -76,8 +76,8 @@ def blocking(shot, u, with_=()):
         if bro:
             b["brother"] = (Vector((x + 0.6, 0.9, 0.0)), yaw_to(Vector((-1, 0, 0))), 1.0)
     elif shot == "talk":
-        b["hero"] = (Vector((12.0, -0.8, 0.0)), yaw_to(Vector((0.15, 1, 0))), 0.0)
-        b["brother"] = (Vector((12.3, 0.9, 0.0)), yaw_to(Vector((-0.15, -1, 0))), 0.0)
+        b["hero"] = (Vector((12.0, -0.3, 0.0)), yaw_to(Vector((1, 0.4, 0))), 0.0)
+        b["brother"] = (Vector((13.6, 0.9, 0.0)), yaw_to(Vector((-1, -0.4, 0))), 0.0)
     elif shot == "square":
         for i, n in enumerate(("v1", "v2", "v3", "v4")):
             a = math.radians(40 + i * 75)
@@ -122,8 +122,8 @@ def camera(shot, u, with_=()):
     if shot == "walk":
         x = lerp(22.0, 10.0, u)
         return Vector((x - 3.2, -0.2, 1.8)), Vector((x, 0.1, 1.45)), 30, 0.002
-    if shot == "talk":      # over the brother's shoulder onto the hero's face, slow push in
-        return Vector((lerp(15.0, 14.7, e), lerp(3.1, 2.8, e), 1.95)), Vector((12.2, -0.6, 1.75)), 40, 0.0
+    if shot == "talk":      # just past the brother's shoulder onto the hero's face, slow push in
+        return Vector((lerp(16.1, 15.6, e), 0.15, 2.0)), Vector((12.0, -0.3, 1.8)), 35, 0.0
     if shot == "square":
         a = math.radians(lerp(250, 290, u))
         c = CHAMBER + Vector((math.cos(a) * lerp(8.0, 6.5, e), math.sin(a) * lerp(8.0, 6.5, e), lerp(5.5, 2.8, e)))
@@ -132,7 +132,7 @@ def camera(shot, u, with_=()):
         k = lerp(0.5, 8.0, u)
         pc, _ = stair(k + 3.2)
         ph, _ = stair(k)
-        return pc + Vector((0, 0, 1.9)), ph + Vector((0, 0, 1.6)), 26, 0.003
+        return pc + Vector((0, 0, 2.6)), ph + Vector((0, 0, 1.5)), 24, 0.003
     if shot == "stairs_run":
         k = lerp(17.0, 3.0, u)
         pc, _ = stair(k - 4.5)

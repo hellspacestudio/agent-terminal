@@ -63,6 +63,29 @@ channel = "youtube"
 query = "roblox dungeon story"
 max = 15
 
+# The other platforms, read through Agent Reach once per scan each (they need a sign-in on the
+# review page's Platforms section first; until then the scan notes "needs login" and carries on).
+[[watchdog.sources]]
+type = "agent_reach"
+name = "Reddit"
+channel = "reddit"
+query = "roblox horror story"
+max = 10
+
+[[watchdog.sources]]
+type = "agent_reach"
+name = "Twitter / X"
+channel = "twitter"
+query = "roblox story shorts"
+max = 10
+
+[[watchdog.sources]]
+type = "agent_reach"
+name = "Instagram"
+channel = "instagram"
+query = "roblox story"
+max = 10
+
 # Video analyst: which style note each source belongs to (links the video notes to it)
 [watchdog.styles]
 Noobified = "Noobified - world rule stories"
