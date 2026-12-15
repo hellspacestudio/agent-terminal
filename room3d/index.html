@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent room</title>
+<meta name="claude:search" content="A dark-fantasy dungeon chamber in 3D, with flagstones, braziers, wall torches and bones, seen from directly above, with six small rigged robot agents typing at their desks. Left-click an agent to crack a whip at it and watch it recoil in pain; right-click to set it on fire, with a cartoon robot scream, after which it burns down to ash and a replacement appears. Sounds are synthesised in the page and can be switched off. Each agent has simulated speed, efficiency and error readings; a shift commander patrols the aisle and whips slow or inefficient agents, and a watchdog automatically incinerates any agent that stays slow, inefficient or malfunctioning, with adjustable thresholds. The scene was modelled and animated in Blender and runs in the browser with three.js. Also an interactive top-down diorama or agent office toy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one screen. Slim header, the room fills the middle, agent bar at the bottom. Single dark theme by choice, to frame the warm room. */
+:root {
+  color-scheme: dark;
+  --bg: #0d0e14;
+  --panel: #1a1b24;
+  --ink: #eef0f5;
+  --muted: #9aa4b8;
+  --line: #333b4e;
+  --whip: #e0a84a;
+  --burn: #ff6a2b;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.4 var(--body); display: flex; flex-direction: column; }
+header { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+h1 { font: 700 24px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; margin: 0; }
+.hint { color: var(--muted); }
+.hint b { color: var(--ink); font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+.seg button[aria-pressed="true"][data-mode="whip"] { background: var(--whip); color: #1b1407; }
+.seg button[aria-pressed="true"][data-mode="burn"] { background: var(--burn); color: #1c0c04; }
+button { font: 500 13px var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+.stage { position: relative; flex: 1; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+#tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px; white-space: nowrap; transform: translate(14px, 14px); }
+#log { position: absolute; left: 12px; bottom: 10px; display: flex; flex-direction: column; gap: 3px; pointer-events: none; max-width: min(420px, 80%); }
+#log div { background: color-mix(in srgb, var(--bg) 82%, transparent); border-left: 3px solid var(--line); padding: 2px 8px; border-radius: 0 4px 4px 0; }
+#log .whip { border-color: var(--whip); } #log .burn { border-color: var(--burn); } #log .spawn { border-color: #6fd08c; }
+#msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 16px; text-align: center; }
+footer { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px 10px; border-top: 1px solid var(--line); max-height: 40vh; overflow-y: auto; }
+.dept { flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.dept h2 { font: 600 13px var(--body); margin: 0; color: var(--c); }
+.dept h2 span { color: var(--muted); font-weight: 400; }
+.dept .cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.card { flex: 1 0 150px; max-width: 260px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--c, var(--line)); border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.card .n { font-weight: 600; } .card .r { color: var(--muted); font-size: 12.5px; }
+.card .m { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.card .m b { color: var(--ink); font-weight: 500; } .card .m b.bad { color: var(--burn); }
+.card .s { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .s::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 5px; }
+.card .s.ok { color: #6fd08c; } .card .s.wait { color: var(--muted); } .card .s.warn { color: var(--whip); } .card .s.dead { color: var(--burn); }
+#gr { left: 12px; } #wd { right: 12px; } #wd, #gr { position: absolute; top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; width: min(290px, calc(100% - 24px)); }
+:is(#wd, #gr) summary { cursor: pointer; padding: 7px 10px; font-weight: 600; }
+:is(#wd, #gr) summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:is(#wd, #gr) .in { padding: 4px 10px 10px; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); }
+:is(#wd, #gr) label.row { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; }
+:is(#wd, #gr) label.row input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--burn); }
+:is(#wd, #gr) output { font-variant-numeric: tabular-nums; }
+:is(#wd, #gr) .chk { display: flex; gap: 8px; align-items: center; }
+:is(#wd, #gr) .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+:is(#wd, #gr) small { color: var(--muted); }
+.card .b { display: flex; gap: 6px; }
+.card .b button { flex: 1; padding: 3px 6px; }
+/* Phones: the room fills the height of its box and you drag sideways to look around */
+.only-touch { display: none; }
+@media (max-width: 700px) {
+  header { padding: 8px 10px; gap: 6px 10px; }
+  h1 { font-size: 20px; }
+  .hint.wide { display: none; }
+  .only-touch { display: inline; }
+  .tools { gap: 8px; width: 100%; justify-content: space-between; }
+  button { padding: 8px 12px; min-height: 38px; }
+  .stage { flex: 0 0 44vh; }
+  #gr, #wd { top: 6px; width: calc(50% - 9px); font-size: 12.5px; max-height: calc(100% - 12px); overflow-y: auto; }
+  #gr { left: 6px; } #wd { right: 6px; }
+  #gr[open], #wd[open] { width: calc(100% - 12px); z-index: 2; }
+  :is(#wd, #gr) summary { padding: 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :is(#wd, #gr) label.row input[type=range] { height: 30px; }
+  #log { left: 6px; bottom: 6px; font-size: 12px; max-width: 92%; }
+  footer { flex: 1; max-height: none; padding: 8px 10px 12px; flex-direction: column; flex-wrap: nowrap; }
+  footer > .card { flex: 0 0 auto; max-width: none; }
+  .dept { flex: 0 0 auto; }
+  .dept .cards { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+  .dept .card { flex: 0 0 168px; scroll-snap-align: start; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Agent room</h1>
+    <div class="hint wide"><b>Left-click</b> an agent to whip it. <b>Right-click</b> to incinerate it.</div>
+    <div class="hint only-touch"><b>Tap</b> an agent. <b>Drag</b> the room to look around.</div>
+  </div>
+  <div class="tools">
+    <span class="hint" id="count">Whips 0 · Incinerated 0</span>
+    <span class="hint wide">Touch or one-button mouse: a tap does</span>
+    <div class="seg" role="group" aria-label="What a tap or left-click does">
+      <button data-mode="whip" aria-pressed="true">Whip</button>
+      <button data-mode="burn" aria-pressed="false">Burn</button>
+    </div>
+    <button id="sound" aria-pressed="true">Sound on</button>
+  </div>
+</header>
+<div class="stage">
+  <canvas id="c" aria-label="Top-down view of the agent room"></canvas>
+  <div id="tip" hidden></div>
+  <div id="log" aria-live="polite"></div>
+  <details id="wd">
+    <summary id="wd-sum">Watchdog on · Commander on</summary>
+    <div class="in">
+      <label class="chk"><input type="checkbox" id="wd-enabled" checked> Incinerate failing agents automatically</label>
+      <label class="row" for="wd-minSpeed">Slow: speed below <output id="o-minSpeed"></output>
+        <input type="range" id="wd-minSpeed" min="0" max="50" step="1"></label>
+      <label class="row" for="wd-minEfficiency">Inefficient: useful output below <output id="o-minEfficiency"></output>
+        <input type="range" id="wd-minEfficiency" min="0" max="80" step="5"></label>
+      <label class="row" for="wd-maxErrors">Malfunctioning: errors above <output id="o-maxErrors"></output>
+        <input type="range" id="wd-maxErrors" min="10" max="100" step="5"></label>
+      <label class="row" for="wd-grace">Must keep failing for <output id="o-grace"></output>
+        <input type="range" id="wd-grace" min="1" max="15" step="1"></label>
+      <label class="row" for="wd-warmup">No checks after start-up for <output id="o-warmup"></output>
+        <input type="range" id="wd-warmup" min="0" max="30" step="1"></label>
+      <label class="chk"><input type="checkbox" id="wd-commander" checked> Shift commander whips slow or inefficient agents first</label>
+      <label class="chk"><input type="checkbox" id="wd-handoff" checked> Incinerated agents hand off to their replacement</label>
+      <label class="row" for="wd-commanderMaxWhips">Whips before the commander gives up <output id="o-commanderMaxWhips"></output>
+        <input type="range" id="wd-commanderMaxWhips" min="1" max="4" step="1"></label>
+      <div>
+        <small>Break a random healthy agent, to test it</small>
+        <div class="btns">
+          <button data-break="slow">Slow</button>
+          <button data-break="inefficient">Inefficient</button>
+          <button data-break="malfunction">Malfunction</button>
+        </div>
+      </div>
+      <button id="wd-reset">Reset to defaults</button>
+    </div>
+  </details>
+  <details id="gr">
+    <summary id="gr-sum">Growth on</summary>
+    <div class="in">
+      <label class="chk"><input type="checkbox" id="gr-enabled" checked> Hire and expand automatically</label>
+      <label class="row" for="gr-tasksPerHire">Hire one agent every <output id="g-tasksPerHire"></output>
+        <input type="range" id="gr-tasksPerHire" min="1" max="12" step="1"></label>
+      <label class="row" for="gr-maxAgents">Never more than <output id="g-maxAgents"></output>
+        <input type="range" id="gr-maxAgents" min="6" max="16" step="1"></label>
+      <label class="row" for="gr-deptAt">Split into departments at <output id="g-deptAt"></output>
+        <input type="range" id="gr-deptAt" min="7" max="16" step="1"></label>
+      <div class="btns"><button id="gr-hire">Hire one now</button><button id="gr-reset">Reset to defaults</button></div>
+      <small>Reload the page to start again with six agents.</small>
+    </div>
+  </details>
+  <div id="msg">Loading the room…</div>
+</div>
+<footer id="bar" aria-label="Agents"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $("c"), stage = canvas.parentElement;
+let tapMode = "whip", whips = 0, burns = 0, autoBurns = 0, tasksDone = 0;
+
+// ---- Watchdog settings. These are the defaults; the Watchdog panel changes them
+// live and remembers your values in this browser.
+const WATCHDOG_DEFAULTS = {
+  enabled: true,
+  minSpeed: 25,        // SLOW: typing speed below this many words per minute
+  minEfficiency: 50,   // INEFFICIENT: less than this % of the typed work is useful
+  maxErrors: 30,       // MALFUNCTIONING: more than this % of actions fail
+  grace: 6,            // seconds a check must keep failing before the agent is incinerated
+  warmup: 8,           // seconds after (re)spawn during which nothing is checked
+  checkEvery: 1,       // seconds between watchdog passes
+  faultEvery: 45,      // simulation only: average seconds before a healthy agent breaks
+  // Shift commander: gets the first go at slow or inefficient agents, before the watchdog
+  commander: true,
+  commanderDelay: 2,        // seconds an agent must be slow/inefficient before the commander sets off
+  commanderMaxWhips: 2,     // whips per bad spell; after that the agent is left to the watchdog
+  whipCuresSlow: 75,        // % chance one whip fixes a slow agent
+  whipCuresInefficient: 50, // % chance one whip fixes an inefficient agent (it never fixes a malfunction)
+  // Handoff: what an incinerated agent leaves for its replacement
+  handoff: true,            // replacement resumes the task where it stopped, instead of from 0%
+  handoffLesson: 10,        // % by which the replacement is better at whatever killed its predecessor
+};
+const WD = Object.assign({}, WATCHDOG_DEFAULTS);
+try { Object.assign(WD, JSON.parse(localStorage.getItem("agentRoomWatchdog") || "{}")); } catch (e) {}
+function saveWD() { try { localStorage.setItem("agentRoomWatchdog", JSON.stringify(WD)); } catch (e) {} }
+
+// ---- Growth settings. The Growth panel changes the first four live and remembers them.
+const GROWTH_DEFAULTS = {
+  enabled: true,
+  tasksPerHire: 4,     // TRIGGER: one new agent for every this many finished tasks
+  maxAgents: 12,       // CAP: the room never holds more agents than this
+  deptAt: 8,           // DEPARTMENTS: the room splits into departments at this many agents
+  deptMin: 2,          // a department needs this many members, or they sit in "General"
+  moveSpeed: 2.5,      // metres per second a desk glides when seats change
+  wallSpeed: 0.9,      // metres per second the east wall moves
+};
+const GR = Object.assign({}, GROWTH_DEFAULTS);
+try { Object.assign(GR, JSON.parse(localStorage.getItem("agentRoomGrowth") || "{}")); } catch (e) {}
+function saveGR() { try { localStorage.setItem("agentRoomGrowth", JSON.stringify(GR)); } catch (e) {} }
+// Which roles belong together. Add a role to a list, or add a department, to change the split.
+const DEPARTMENTS = [
+  { name: "Research", color: "#2ec4b6", roles: ["researcher", "analyst"] },
+  { name: "Engineering", color: "#ff9f1c", roles: ["coder", "tester"] },
+  { name: "Editorial", color: "#ef6f8f", roles: ["writer", "reviewer"] },
+];
+const GENERAL = { name: "General", color: "#9aa4b8", roles: [] };
+
+function fail(text) { $("msg").hidden = false; $("msg").textContent = text; }
+if (!window.THREE || !THREE.GLTFLoader) fail("The 3D library could not be loaded. Check your internet connection and reload.");
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.9;
+renderer.shadowMap.enabled = true;
+renderer.localClippingEnabled = true;     // lets the growing walls and floor end exactly at the east wall
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d0e14);
+
+// Bird's-eye camera: straight down. Blender's +Y (screen up) is three.js -Z.
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
+let roomEdge = 6.25;                       // x of the east wall; grows with the room
+camera.up.set(0, 0, -1);
+let panX = 0, panScale = 0, fitW = 0, fitH = 0;   // phones: where the view is centred, and metres per pixel
+function fit() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (w !== fitW || h !== fitH) { renderer.setSize(w, h, false); fitW = w; fitH = h; }
+  camera.aspect = w / h;
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const wide = roomEdge + 6.25 + 0.5, mid = (roomEdge - 6.25) / 2;          // the room starts 12.5 x 8.75 m
+  const whole = Math.max(9.3 / 2 / t, wide / 2 / (t * camera.aspect)) + 1.3;
+  // On a narrow screen the whole room would be tiny, so show its full depth and let the user drag along it
+  const dist = w < 700 ? Math.min(whole, 9.3 / 2 / t + 1.3) : whole;
+  const half = dist * t * camera.aspect, lo = -6.5 + half, hi = roomEdge + 0.25 - half;
+  const cx = dist === whole || lo >= hi ? mid : THREE.MathUtils.clamp(panX, lo, hi);
+  panX = cx; panScale = 2 * half / w;
+  camera.position.set(cx, dist, 0);
+  camera.lookAt(cx, 0, 0);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(fit).observe(stage);
+fit();
+
+// Dungeon lighting: cold moonlight from above so every agent stays readable,
+// and warm, flickering firelight from the braziers and torches
+scene.add(new THREE.HemisphereLight(0x8fa3e0, 0x2a2030, 0.62));
+const fires = [];
+function fire(x, z, y, strength, reach) {
+  const l = new THREE.PointLight(0xff8a3c, strength, reach, 2);
+  l.position.set(x, y, z);
+  scene.add(l);
+  fires.push({ light: l, base: strength, seed: Math.random() * 100 });
+}
+for (const [x, z] of [[-5.2, -3.5], [5.2, -3.5], [-5.2, 3.55], [5.2, 3.55]]) fire(x, z, 1.5, 2.6, 7);   // braziers
+for (const [x, z] of [[-1.85, -3.7], [1.85, -3.7], [-1.85, 3.7], [1.85, 3.7]]) fire(x, z, 1.7, 1.2, 4.5); // wall torches
+function flicker(time) {
+  for (const f of fires)
+    f.light.intensity = f.base * (0.86 + 0.1 * Math.sin(time * 9 + f.seed) + 0.06 * Math.sin(time * 23 + f.seed * 2));
+}
+const sun = new THREE.DirectionalLight(0x9db4ff, 0.5);
+sun.position.set(1.6, 12, 2.2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 6, bottom: -6, near: 1, far: 30 });
+sun.shadow.bias = -0.0005; sun.shadow.radius = 4;
+scene.add(sun);
+fire(5.3, 0.2, 1.9, 1.8, 6);                                    // standing torch
+
+const hoverRing = new THREE.Mesh(new THREE.RingGeometry(0.66, 0.74, 48),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }));
+hoverRing.rotation.x = -Math.PI / 2; hoverRing.visible = false;
+scene.add(hoverRing);
+
+const agents = [], proxies = [], effects = [];
+let clips = {}, whipTemplate, fireTemplate;
+const CHAR = new THREE.Color(0x15100c);
+
+const RED = new THREE.Color(0xff2a1a);
+
+function retarget(clip, name) {           // the clips were authored on Scout's bones (Body_Scout, ...) in Blender
+  const c = clip.clone();
+  c.tracks.forEach(t => { t.name = t.name.replace("_Scout.", `_${name}.`); });
+  return c;
+}
+
+// ---- sound: synthesised with Web Audio, so there are no audio files to load
+let actx = null, muted = false;
+function audio() {
+  if (muted) return null;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  } catch (e) { return null; }
+}
+function noise(ctx, secs, shape) {
+  const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * secs), ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * shape(i / d.length);
+  const src = ctx.createBufferSource(); src.buffer = buf; return src;
+}
+function sfxCrack() {                      // whip crack: a very short bright noise snap
+  const ctx = audio(); if (!ctx) return;
+  const src = noise(ctx, 0.14, t => Math.pow(1 - t, 6)), hp = ctx.createBiquadFilter(), g = ctx.createGain();
+  hp.type = "highpass"; hp.frequency.value = 1700; g.gain.value = 0.7;
+  src.connect(hp).connect(g).connect(ctx.destination); src.start();
+}
+function sfxYelp(pitch) {                  // "ow!": a quick falling robot chirp
+  const ctx = audio(); if (!ctx) return;
+  const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+  o.type = "square";
+  o.frequency.setValueAtTime(980 * pitch, t);
+  o.frequency.exponentialRampToValueAtTime(420 * pitch, t + 0.2);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.13, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.26);
+}
+function sfxScream(pitch) {                // cartoon robot scream: wobbling pitch that rises, wails, then dies
+  const ctx = audio(); if (!ctx) return;
+  const t = ctx.currentTime, dur = 2.3;
+  const out = ctx.createGain(), band = ctx.createBiquadFilter(), shape = ctx.createWaveShaper();
+  band.type = "bandpass"; band.frequency.value = 1500; band.Q.value = 1.2;
+  const curve = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(3 * x); }
+  shape.curve = curve;
+  out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.16, t + 0.06);
+  out.gain.setValueAtTime(0.16, t + dur - 0.7); out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const wobble = ctx.createOscillator(), depth = ctx.createGain();
+  wobble.frequency.setValueAtTime(9, t); wobble.frequency.linearRampToValueAtTime(17, t + dur);
+  depth.gain.value = 70 * pitch; wobble.connect(depth);
+  for (const [type, mult] of [["sawtooth", 1], ["square", 1.5]]) {
+    const o = ctx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(380 * pitch * mult, t);
+    o.frequency.exponentialRampToValueAtTime(1050 * pitch * mult, t + 0.3);
+    o.frequency.setValueAtTime(1050 * pitch * mult, t + 1.1);
+    o.frequency.exponentialRampToValueAtTime(240 * pitch * mult, t + dur);
+    depth.connect(o.frequency); o.connect(shape); o.start(t); o.stop(t + dur);
+  }
+  wobble.start(t); wobble.stop(t + dur);
+  shape.connect(band).connect(out).connect(ctx.destination);
+  // fire crackle underneath
+  const fire = noise(ctx, 2.7, x => (Math.random() < 0.02 ? 1 : 0.25) * Math.min(x * 8, 1) * Math.min((1 - x) * 4, 1));
+  const lp = ctx.createBiquadFilter(), fg = ctx.createGain();
+  lp.type = "bandpass"; lp.frequency.value = 700; lp.Q.value = 0.6; fg.gain.value = 0.35;
+  fire.connect(lp).connect(fg).connect(ctx.destination); fire.start(t);
+}
+function log(kind, text) {
+  const d = document.createElement("div"); d.className = kind; d.textContent = text;
+  $("log").appendChild(d);
+  while ($("log").children.length > 4) $("log").firstChild.remove();
+  setTimeout(() => d.remove(), 6000);
+  $("count").textContent = `Tasks done ${tasksDone} · Whips ${whips} · Incinerated ${burns} (${autoBurns} by watchdog)`;
+}
+
+// ---- Simulated health. These agents are placeholders, so each one gets made-up
+// but plausible numbers: speed (words/min), efficiency (% useful) and errors (%).
+function newLife(a) {
+  a.age = 0; a.immune = 0; a.hiccup = 0; a.failing = null; a.fault = null; a.boost = 0; a.cmdWhips = 0;
+  a.base = { speed: 52 + Math.random() * 16, eff: 80 + Math.random() * 14, err: 1 + Math.random() * 4 };
+  a.speed = 0; a.eff = a.base.eff; a.err = a.base.err;       // speed ramps up from zero: hence the warm-up
+  a.faultAt = 14 - Math.log(1 - Math.random()) * WD.faultEvery;
+  a.status = ""; a.cls = "wait";
+  // Handoff: pick up where the incinerated agent stopped, and avoid what killed it
+  const h = WD.handoff && a.handoff;
+  a.progress = h ? h.progress : 0;
+  if (h && h.kind === "slow") a.base.speed *= 1 + WD.handoffLesson / 100;
+  if (h && h.kind === "inefficient") a.base.eff = Math.min(97, a.base.eff * (1 + WD.handoffLesson / 100));
+  if (h && h.kind === "malfunctioning") a.base.err *= 1 - WD.handoffLesson / 100;
+  if (h) a.faultAt *= 1.5;                 // forewarned: the same trouble takes longer to show up
+  a.handoff = null;
+}
+function writeHandoff(a, autoReason) {     // called the moment an agent is incinerated
+  const kind = a.failing ? a.failing.kind : a.fault === "malfunction" ? "malfunctioning" : a.fault;
+  a.handoff = { from: label(a), progress: a.progress || 0, kind: kind || null, reason: autoReason || "incinerated by hand" };
+  if (!WD.handoff) return;
+  const tip = { slow: "keep the pace up", inefficient: "cut the wasted work", malfunctioning: "watch the error rate" }[kind];
+  log("spawn", `Handoff from ${label(a)}: task at ${Math.round(a.handoff.progress)}%` + (tip ? `, ${tip}` : ""));
+}
+function simulate(a, dt) {
+  a.age += dt; a.immune = Math.max(0, a.immune - dt); a.hiccup = Math.max(0, a.hiccup - dt);
+  if (!a.fault && a.age >= a.faultAt) a.fault = ["slow", "inefficient", "malfunction"][Math.floor(Math.random() * 3)];
+  if (!a.hiccup && Math.random() < 0.02 * dt) a.hiccup = 2;  // a brief harmless stall, shorter than the grace period
+  let speed = a.base.speed, eff = a.base.eff, err = a.base.err;
+  if (a.fault === "slow") speed = 9;
+  if (a.fault === "inefficient") { eff = 22; speed *= 1.15; } // busy, but most of it is wasted
+  if (a.fault === "malfunction") { err = 62; speed *= 0.5; }
+  if (a.hiccup) speed = Math.min(speed, 12);
+  if (a.boost > 0) { a.boost -= dt; speed *= 1.2; }           // a whipped agent works 20% faster for a while
+  const k = Math.min(1, dt / 1.2);                            // smooth the readings so one bad instant means nothing
+  a.speed += (speed + (Math.random() - 0.5) * 8 - a.speed) * k;
+  a.eff += (eff + (Math.random() - 0.5) * 6 - a.eff) * k;
+  a.err += (err + (Math.random() - 0.5) * 3 - a.err) * k;
+  // Task progress: useful, error-free words. A healthy agent finishes a task in about a minute.
+  a.progress += a.speed * (a.eff / 100) * (1 - a.err / 100) * dt * 0.032;
+  if (a.progress >= 100) { a.progress = 0; tasksDone++; a.done++; room.sinceHire++; log("spawn", `${label(a)} finished a task`); }
+  if (a.typeAct) {                                            // the typing animation shows the health
+    let rate = THREE.MathUtils.clamp(a.speed / 58, 0.08, 1.6);
+    if (a.fault === "malfunction") rate *= Math.sin(a.age * 23) > 0.3 ? 2.4 : 0.1;   // twitchy
+    a.typeAct.timeScale = rate;
+  }
+}
+function verdict(a) {                      // the three measurable checks, worst first
+  if (a.err > WD.maxErrors) return ["malfunctioning", `error rate ${Math.round(a.err)}% is over ${WD.maxErrors}%`];
+  if (a.speed < WD.minSpeed) return ["slow", `${Math.round(a.speed)} words/min is under ${WD.minSpeed}`];
+  if (a.eff < WD.minEfficiency) return ["inefficient", `${Math.round(a.eff)}% useful output is under ${WD.minEfficiency}%`];
+  return null;
+}
+function watchdog() {                      // runs every WD.checkEvery seconds, forever
+  for (const a of agents) {
+    if (a.state !== "idle") { a.status = a.state === "burning" ? "Burning" : "Starting up"; a.cls = a.state === "burning" ? "dead" : "wait"; continue; }
+    if (a.age < WD.warmup) {               // guard 1: never judge an agent that is still starting
+      a.failing = null; a.status = `Starting up, checks in ${Math.ceil(WD.warmup - a.age)}s`; a.cls = "wait"; continue;
+    }
+    if (a.immune > 0) { a.status = "Recovering from the whip"; a.cls = "wait"; continue; }   // guard 2: a whipping is not a fault
+    const v = verdict(a);
+    if (!v) { a.failing = null; a.cmdWhips = 0; a.status = "Healthy"; a.cls = "ok"; continue; }
+    if (!a.failing || a.failing.kind !== v[0]) a.failing = { kind: v[0], since: a.age };
+    const held = a.age - a.failing.since;  // guard 3: it must fail the same check for the whole grace period
+    if (commanderHandles(a)) {             // guard 4: the commander's whip comes before the fire
+      a.status = `${v[0]}: commander ${cmd.target === a ? "on the way" : "alerted"}`; a.cls = "warn";
+    } else if (!WD.enabled) { a.status = `${v[0]} (watchdog off)`; a.cls = "warn"; }
+    else if (held < WD.grace) { a.status = `${v[0]}: ${Math.floor(held)}s of ${WD.grace}s`; a.cls = "warn"; }
+    else burn(a, `${v[0]}, ${v[1]} for ${WD.grace}s`);
+  }
+}
+// ---- Shift commander: patrols the aisle; when a worker has been slow or
+// inefficient for WD.commanderDelay seconds it walks over and whips it.
+const cmd = { obj: null, mixer: null, idle: null, swing: null, state: "patrol", target: null, t: 0, leg: 0 };
+const PATROL = [new THREE.Vector3(-4.3, 0.05, 0.2), new THREE.Vector3(4.3, 0.05, 0.2)];
+function commanderHandles(a) {             // true while this failing agent is the commander's job, not the watchdog's
+  return WD.commander && !!cmd.obj && a.state === "idle" && !!a.failing &&
+    a.failing.kind !== "malfunctioning" && a.cmdWhips < WD.commanderMaxWhips;
+}
+function commanderPick() {                 // the agent that has been failing longest
+  let best = null;
+  for (const a of agents) {
+    if (!commanderHandles(a) || a.immune > 0 || a.age - a.failing.since < WD.commanderDelay) continue;
+    if (!best || a.failing.since - a.age < best.failing.since - best.age) best = a;
+  }
+  return best;
+}
+function commanderMove(to, speed, dt) {    // glide toward a point, turning to face it; true on arrival
+  const p = cmd.obj.position, dx = to.x - p.x, dz = to.z - p.z, dist = Math.hypot(dx, dz);
+  if (dist < 0.03) return true;
+  const step = Math.min(dist, speed * dt);
+  p.x += dx / dist * step; p.z += dz / dist * step;
+  let turn = Math.atan2(-dx, -dz) - cmd.obj.rotation.y;
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+  cmd.obj.rotation.y += turn * Math.min(1, dt * 10);
+  return step >= dist;
+}
+function updateCommander(dt) {
+  if (!cmd.obj) return;
+  cmd.mixer.update(dt);
+  if (cmd.state === "whipping") {
+    if ((cmd.t -= dt) <= 0) { cmd.state = "patrol"; cmd.mixer.stopAllAction(); cmd.mixer.clipAction(cmd.idle).reset().play(); }
+    return;
+  }
+  if (cmd.state === "patrol") {
+    cmd.target = commanderPick();
+    if (cmd.target) cmd.state = "goto";
+    else if (commanderMove(PATROL[cmd.leg], 1.3, dt)) cmd.leg = 1 - cmd.leg;
+    return;
+  }
+  const a = cmd.target;                    // state "goto"
+  if (!commanderHandles(a)) { cmd.state = "patrol"; cmd.target = null; return; }   // it recovered, or was burned by hand
+  // Stand where the whip's handle floats beside the worker, so the swing lines up with the lash
+  if (commanderMove({ x: a.pos.x + 1.918, z: a.pos.z + 1.246 }, 4.5, dt)) {
+    cmd.obj.rotation.y = THREE.MathUtils.degToRad(66.8);
+    cmd.mixer.stopAllAction(); playOnce(cmd.mixer, cmd.swing);
+    a.cmdWhips++;
+    whip(a, a.failing.kind);
+    cmd.state = "whipping"; cmd.t = 1.1; cmd.target = null;
+  }
+}
+
+function refreshCards() {
+  for (const a of agents) {
+    const idle = a.state === "idle", m = a.card.querySelector(".m");
+    const cell = (text, bad) => `<b class="${bad ? "bad" : ""}">${text}</b>`;
+    m.innerHTML = idle
+      ? `${cell(Math.round(a.speed) + " wpm", a.speed < WD.minSpeed)} · ${cell(Math.round(a.eff) + "% eff", a.eff < WD.minEfficiency)} · ${cell(Math.round(a.err) + "% err", a.err > WD.maxErrors)}`
+      : "&nbsp;";
+    a.card.querySelector(".r").textContent = `${a.role} · task ${Math.round(a.progress)}%`;
+    const s = a.card.querySelector(".s");
+    s.textContent = a.status || "Starting up"; s.className = "s " + a.cls;
+  }
+}
+const label = a => `${a.name}#${a.gen}`;
+
+function playOnce(mixer, clip) {
+  const act = mixer.clipAction(clip);
+  act.reset(); act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; act.play();
+  mixer.update(0);
+  return act;
+}
+function spawnEffect(template, clip, at, life) {
+  const obj = THREE.SkeletonUtils.clone(template);
+  obj.position.copy(at); obj.visible = true;
+  scene.add(obj);
+  const mixer = new THREE.AnimationMixer(obj);
+  playOnce(mixer, clip);
+  const fx = { obj, mixer, t: 0, life };
+  effects.push(fx);
+  return fx;
+}
+
+function startTyping(a) {
+  a.mixer.stopAllAction();
+  const act = a.mixer.clipAction(a.clips.type);
+  act.reset(); act.setLoop(THREE.LoopRepeat, Infinity); act.play();
+  a.typeAct = act;
+  return act;
+}
+function whip(a, commanderReason) {        // by hand (left-click) or by the shift commander
+  if (a.state !== "idle") return;
+  whips++;
+  audio();                                 // unlock sound on this click
+  spawnEffect(whipTemplate, clips.WhipCrack, a.pos, clips.WhipCrack.duration);
+  a.mixer.stopAllAction();
+  playOnce(a.mixer, a.clips.hit);          // the pain reaction; typing resumes when it finishes
+  a.impactIn = 0.42;                       // the lash lands on frame 10 of both clips
+  // What a whipping does to a worker:
+  const cure = a.fault === "slow" ? WD.whipCuresSlow : a.fault === "inefficient" ? WD.whipCuresInefficient : 0;
+  if (a.fault && Math.random() * 100 < cure) {             // 1. it may snap out of being slow or inefficient
+    a.fault = null; a.faultAt = a.age + 14 - Math.log(1 - Math.random()) * WD.faultEvery;
+  }
+  a.boost = 12;                            // 2. it works 20% faster for 12 seconds
+  a.immune = 2.5;                          // 3. it is not judged while it recovers from the blow
+  a.failing = null;                        // 4. its grace period starts again: a second chance
+  log("whip", commanderReason ? `Commander whipped ${label(a)} for being ${commanderReason}` : `${label(a)} whipped`);
+}
+function burn(a, autoReason) {             // by hand (right-click) or by the watchdog, with its reason
+  if (a.state !== "idle") return;
+  burns++;
+  if (autoReason) autoBurns++;
+  sfxScream(a.pitch);
+  a.impactIn = 0; a.pain = 0;
+  a.state = "burning"; a.t = 0;
+  a.fire = spawnEffect(fireTemplate, clips.FireBurn, a.pos, Infinity);   // the ash stays until the respawn
+  a.light = new THREE.PointLight(0xff7a2a, 0, 6, 2);
+  a.light.position.copy(a.pos).setY(1.3);
+  scene.add(a.light);
+  a.mixer.stopAllAction();
+  playOnce(a.mixer, a.clips.burn);
+  log("burn", autoReason ? `Watchdog incinerated ${label(a)}: ${autoReason}` : `${label(a)} incinerated`);
+  writeHandoff(a, autoReason);
+  syncBar();
+}
+function respawn(a) {
+  scene.remove(a.fire.obj); effects.splice(effects.indexOf(a.fire), 1);
+  scene.remove(a.light);
+  a.mats.forEach(m => { m.mat.color.copy(m.color); m.mat.emissive.copy(m.emis); m.mat.emissiveIntensity = m.glow; });
+  a.gen++; a.state = "spawning"; a.t = 0; a.root.visible = true;
+  newLife(a);                              // the replacement starts healthy, with a fresh warm-up
+  a.mixer.stopAllAction();
+  playOnce(a.mixer, a.clips.spawn);
+  log("spawn", `${label(a)} spawned as the new ${a.role}` + (a.progress > 0 ? `, resuming at ${Math.round(a.progress)}%` : ""));
+  syncBar();
+}
+
+function syncBar() {
+  for (const a of agents) {
+    a.card.querySelector(".n").textContent = label(a);
+    a.card.querySelectorAll("button").forEach(b => b.disabled = a.state !== "idle");
+  }
+}
+function makeCard(a) {
+  {
+    const card = document.createElement("div");
+    card.className = "card"; card.style.setProperty("--c", a.accent);
+    card.innerHTML = `<div><div class="n"></div><div class="r"></div></div><div class="m">&nbsp;</div><div class="s wait">Starting up</div><div class="b"><button>Whip</button><button>Burn</button></div>`;
+    card.querySelector(".r").textContent = a.role;
+    const [bw, bb] = card.querySelectorAll("button");
+    bw.addEventListener("click", () => whip(a));
+    bb.addEventListener("click", () => burn(a));
+    a.card = card; $("bar").appendChild(card);
+  }
+}
+function buildBar() { agents.forEach(makeCard); syncBar(); }
+function makeAgent(name, o, role, accent, mats, bones) {    // bones: whose skeleton this body uses
+  const pos = o.getWorldPosition(new THREE.Vector3());
+  const a = { name, root: o, pos, mats, gen: 1, state: "idle", t: 0, impactIn: 0, pain: 0, done: 0,
+    joined: agents.length, off: { x: 0, z: 0 }, offT: { x: 0, z: 0 },
+    pitch: 0.8 + 0.09 * (agents.length % 8),   // every agent screams at its own pitch
+    role, accent, mixer: new THREE.AnimationMixer(o),
+    clips: { type: retarget(clips.AgentType, bones), hit: retarget(clips.AgentHit, bones),
+             burn: retarget(clips.AgentBurn, bones), spawn: retarget(clips.AgentSpawn, bones) } };
+  a.mixer.addEventListener("finished", e => {            // after the pain reaction or the respawn: back to work
+    const c = e.action.getClip();
+    if (c === a.clips.hit || c === a.clips.spawn) startTyping(a);
+  });
+  startTyping(a).time = Math.random();                    // so they do not all type in step
+  newLife(a);
+  a.proxy = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.7, 16), new THREE.MeshBasicMaterial({ visible: false }));
+  a.proxy.position.copy(pos).setY(0.85); a.proxy.userData.agent = a;
+  scene.add(a.proxy); proxies.push(a.proxy);
+  agents.push(a);
+  return a;
+}
+
+// ---- Growth and departments. The room is a row of bays, each 3.7 m wide with two
+// desks. Finished tasks are the trigger: every GR.tasksPerHire of them a new agent is
+// hired, and the east wall slides out to make room. Once GR.deptAt agents are on
+// the floor they are re-seated by department, each with its own marked area.
+const BAY = 3.7, MARGIN = 2.55, MAX_EDGE = 6.25 + BAY * 8, HIRE_NAMES = ["Ember", "Rook", "Wisp", "Flint", "Moss", "Grim", "Vex", "Pike", "Soot", "Thorn"];
+const room = { edge: 6.25, target: 6.25, cols: 3, groups: null, sinceHire: 0, hires: 0, zones: [], eastWall: null, eastProps: [], extras: [], rootNode: null, x0: -3.7, rowZ: [-1.6, 2.7] };
+const clipEast = new THREE.Plane(new THREE.Vector3(-1, 0, 0), room.edge);   // hides whatever is beyond the east wall
+const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
+function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+function instanced(boxes, colors, clipped, parent) {     // boxes: [sx, sy, sz, x, y, z, colour index]
+  const unit = new THREE.BoxGeometry(1, 1, 1), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  colors.forEach((hex, ci) => {
+    const mine = boxes.filter(b => b[6] === ci);
+    if (!mine.length) return;
+    const mat = new THREE.MeshStandardMaterial({ color: lin(hex), roughness: 0.92 });
+    if (clipped) { mat.clippingPlanes = [clipEast]; mat.clipShadows = true; }
+    const mesh = new THREE.InstancedMesh(unit, mat, mine.length);
+    mine.forEach((b, i) => mesh.setMatrixAt(i, m4.compose(new THREE.Vector3(b[3], b[4], b[5]), q, new THREE.Vector3(b[0], b[1], b[2]))));
+    mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+    parent.add(mesh);
+  });
+}
+function buildShell(root) {              // stone walls and extra floor that can follow the room as it grows
+  const walls = root.getObjectByName("Walls");
+  if (walls) walls.visible = false;      // replaced by the same wall built in pieces, so the east side can move
+  const r = rng(7), WALL = ["#3b3d46", "#464852", "#4d5059"];
+  const course = (alongX, fixed, start, end, out) => {
+    for (let p = start, k = 0; p < end - 1e-6; k++) {
+      const len = Math.min(0.5 + r() * 0.35, end - p), h = 1.3 + (k % 2 ? 0.12 : 0) + r() * 0.04, mid = p + len / 2;
+      out.push(alongX ? [len - 0.03, h, 0.3, mid, h / 2, fixed, k % 2] : [0.3, h, len - 0.03, fixed, h / 2, mid, k % 2]);
+      p += len;
+    }
+  };
+  const fixedWalls = [], long = [], east = [];
+  course(false, -6.15, -4.25, 4.25, fixedWalls);
+  for (const x of [-1.85, 1.85]) for (const z of [-4.12, 4.12]) fixedWalls.push([0.55, 1.55, 0.3, x, 0.775, z, 2]);
+  course(true, -4.4, -6.25, MAX_EDGE, long); course(true, 4.4, -6.25, MAX_EDGE, long);
+  course(false, 6.15, -4.25, 4.25, east);
+  instanced(fixedWalls, WALL, false, scene);
+  instanced(long, WALL, true, scene);
+  room.eastWall = new THREE.Group(); scene.add(room.eastWall);
+  instanced(east, WALL, false, room.eastWall);
+
+  const tiles = [[MAX_EDGE - 6, 0.02, 8.5, (MAX_EDGE + 6) / 2, -0.05, 0, 3]];     // dark mortar under the slabs
+  for (let z = -4.25; z < 4.25 - 1e-6;) {
+    const row = Math.min([0.75, 0.85, 1.0][Math.floor(r() * 3)], 4.25 - z);
+    for (let x = 6.0 - r() * 0.8; x < MAX_EDGE;) {
+      const len = 0.7 + r() * 0.8, x0 = Math.max(x, 6.0), x1 = Math.min(x + len, MAX_EDGE);
+      if (x1 - x0 > 0.12 && row > 0.12) tiles.push([x1 - x0 - 0.05, 0.04 + r() * 0.012, row - 0.05, (x0 + x1) / 2, -0.02, z + row / 2, r() < 0.07 ? 4 : Math.floor(r() * 3)]);
+      x += len;
+    }
+    z += row;
+  }
+  instanced(tiles, ["#5d6069", "#4d5059", "#6a6d75", "#101116", "#3f5a3c"], true, scene);
+
+  // Things that stand against the east wall travel with it
+  root.children.forEach(o => {
+    if (/^(Brazier|StandingTorch)/.test(o.name) && o.position.x > 4) room.eastProps.push({ obj: o, x: o.position.x });
+  });
+  fires.forEach(f => { if (f.light.position.x > 4) room.eastProps.push({ obj: f.light, x: f.light.position.x }); });
+  // Extra braziers along the new walls, lit as the room reaches them
+  const brazier = root.children.find(o => /^Brazier/.test(o.name));
+  for (const x of [9.25, 16.65]) for (const z of [-3.5, 3.55]) {
+    const b = brazier ? brazier.clone() : new THREE.Group();
+    b.position.set(x, brazier ? brazier.position.y : 0, z); b.visible = false; scene.add(b);
+    const light = new THREE.PointLight(0xff8a3c, 0, 7, 2); light.position.set(x, 1.5, z); scene.add(light);
+    const f = { light, base: 0, seed: Math.random() * 100 }; fires.push(f);
+    room.extras.push({ x, mesh: b, fire: f });
+  }
+}
+
+function deptOf(role) { return DEPARTMENTS.find(d => d.roles.includes(role)) || GENERAL; }
+function seatPlan() {                    // who sits where: plain rows first, departments once the room is big enough
+  const byAge = agents.slice().sort((p, q) => p.joined - q.joined);
+  let groups = null;
+  if (room.groups || agents.length >= GR.deptAt) {     // once formed, departments stay
+    groups = [...DEPARTMENTS, GENERAL].map(d => ({ dept: d, members: byAge.filter(a => deptOf(a.role) === d) }));
+    const small = groups.filter(g => g.dept !== GENERAL && g.members.length < GR.deptMin);
+    const general = groups[groups.length - 1];
+    small.forEach(g => { general.members.push(...g.members); g.members = []; });   // too small for its own area
+    groups = groups.filter(g => g.members.length);
+    let col = 0;
+    for (const g of groups) {
+      g.members.forEach((a, i) => a.seat = { col: col + Math.floor(i / 2), row: i % 2 });
+      g.col0 = col; col += Math.ceil(g.members.length / 2); g.col1 = col - 1;
+    }
+    room.cols = col;
+  } else {
+    byAge.forEach((a, i) => a.seat = a.joined < 6 ? a.homeSeat : { col: Math.floor(i / 2), row: i % 2 });
+    room.cols = Math.max(3, Math.ceil(agents.length / 2));
+  }
+  for (const a of agents)
+    a.offT = { x: room.x0 + BAY * a.seat.col - a.home.x, z: room.rowZ[a.seat.row] - a.home.z };
+  return groups;
+}
+function textPlane(text, color, w, h) {  // words lying flat on the floor, readable from above
+  const c = document.createElement("canvas"); c.width = 512; c.height = Math.round(512 * h / w);
+  const g = c.getContext("2d");
+  g.font = `700 ${Math.round(c.height * 0.72)}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color;
+  g.fillText(text.toUpperCase(), 256, c.height / 2);
+  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+function drawZones(groups) {             // one tinted, labelled floor area per department
+  room.zones.forEach(z => scene.remove(z)); room.zones = [];
+  for (const g of groups || []) {
+    const xa = room.x0 + BAY * g.col0 - BAY / 2 + 0.08, xb = room.x0 + BAY * g.col1 + BAY / 2 - 0.08, w = xb - xa;
+    const zone = new THREE.Group();
+    const tint = new THREE.Mesh(new THREE.PlaneGeometry(w, 8.3),
+      new THREE.MeshBasicMaterial({ color: g.dept.color, transparent: true, opacity: 0.16, depthWrite: false }));
+    tint.rotation.x = -Math.PI / 2; tint.position.y = 0.017;
+    const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(
+      [[-w / 2, -4.15], [w / 2, -4.15], [w / 2, 4.15], [-w / 2, 4.15]].map(p => new THREE.Vector3(p[0], 0.05, p[1]))),
+      new THREE.LineBasicMaterial({ color: g.dept.color, transparent: true, opacity: 0.75 }));
+    const name = textPlane(g.dept.name, g.dept.color, Math.min(w - 0.4, 3.2), 0.5);
+    name.position.set(0, 0.06, -3.55);
+    zone.add(tint, edge, name); zone.position.x = (xa + xb) / 2;
+    scene.add(zone); room.zones.push(zone);
+  }
+}
+function drawSections(groups) {          // the bar under the room mirrors the floor: one section per department
+  const bar = $("bar");
+  bar.querySelectorAll(".dept").forEach(d => d.remove());
+  if (!groups) { agents.forEach(a => bar.appendChild(a.card)); return; }
+  for (const g of groups) {
+    const sec = document.createElement("section"); sec.className = "dept"; sec.style.setProperty("--c", g.dept.color);
+    const h = document.createElement("h2"); h.textContent = g.dept.name + " ";
+    const n = document.createElement("span"); n.textContent = `· ${g.members.length} agent${g.members.length > 1 ? "s" : ""}`; h.appendChild(n);
+    const cards = document.createElement("div"); cards.className = "cards";
+    g.members.forEach(a => cards.appendChild(a.card));
+    sec.append(h, cards); bar.appendChild(sec);
+  }
+}
+function reorganize(announce) {          // run after every hire, and when the department rule changes
+  const had = room.groups ? room.groups.map(g => g.dept.name).join() : "";
+  const groups = seatPlan();
+  drawZones(groups); drawSections(groups);
+  const now = groups ? groups.map(g => g.dept.name).join() : "";
+  if (announce && now !== had)
+    log("spawn", had ? `Departments are now: ${groups.map(g => g.dept.name).join(", ")}` : `Room split into ${groups.length} departments: ${groups.map(g => g.dept.name).join(", ")}`);
+  room.groups = groups;
+  syncGrowth();
+}
+function setEdge(x) {                    // everything that depends on where the east wall stands
+  room.edge = roomEdge = x; clipEast.constant = x;
+  const d = x - 6.25;
+  room.eastWall.position.x = d;
+  room.eastProps.forEach(p => p.obj.position.x = p.x + d);
+  room.extras.forEach(e => { const k = THREE.MathUtils.clamp((x - e.x - 0.6) / 1.2, 0, 1); e.mesh.visible = k > 0; e.fire.base = 2.4 * k; });
+  PATROL[1].x = x - 1.95;
+  sun.shadow.camera.right = x + 1.75; sun.shadow.camera.updateProjectionMatrix();
+  fit();
+}
+function moveAgent(a) {                  // apply the agent's offset to its body, desk and name plate
+  a.pos.set(a.home.x + a.off.x, a.home.y, a.home.z + a.off.z);
+  a.units.forEach(u => u.obj.position.set(u.base.x + a.off.x, u.base.y, u.base.z + a.off.z));
+  a.proxy.position.set(a.pos.x, 0.85, a.pos.z);
+  if (a.fire) a.fire.obj.position.copy(a.pos);
+  if (a.light) a.light.position.set(a.pos.x, 1.3, a.pos.z);
+}
+function hire(reason) {
+  if (agents.length >= Math.min(GR.maxAgents, 6 + HIRE_NAMES.length)) return false;
+  // Rule: the new agent joins the busiest department (most tasks finished per member since the last hire)
+  const founders = agents.filter(a => a.joined < 6);
+  const size = d => agents.filter(a => deptOf(a.role) === d).length;
+  const load = d => { const m = agents.filter(a => deptOf(a.role) === d); return m.reduce((s, a) => s + a.done, 0) / m.length; };
+  const dept = DEPARTMENTS.filter(d => founders.some(f => deptOf(f.role) === d)).sort((p, q) => load(q) - load(p) || size(p) - size(q))[0];   // a tie goes to the smaller department
+  const count = role => agents.filter(a => a.role === role).length;
+  const T = founders.filter(f => deptOf(f.role) === dept).sort((p, q) => count(p.role) - count(q.role))[0];   // the rarer role in it
+  const name = HIRE_NAMES[room.hires++];
+  const rig = THREE.SkeletonUtils.clone(T.units[0].obj), desk = T.units[1].obj.clone();
+  const plate = textPlane(name, "#d8cdb4", 1.9, 0.44);
+  plate.position.copy(T.units[2].base).setY(T.units[2].base.y + 0.004);
+  rig.name = "Hire_" + name; rig.visible = true;
+  room.rootNode.add(rig, desk, plate);
+  const mats = [];
+  let i = 0;
+  rig.traverse(m => {
+    if (!m.isMesh) return;
+    const src = T.mats[i++];
+    m.material = m.material.clone(); m.material.color.copy(src.color); m.material.emissive.copy(src.emis); m.material.emissiveIntensity = src.glow;
+    m.frustumCulled = false;
+    mats.push({ mat: m.material, color: src.color.clone(), emis: src.emis.clone(), glow: src.glow });
+  });
+  const a = makeAgent(name, rig, T.role, T.accent, mats, T.name);
+  a.home = T.home.clone();
+  a.units = [{ obj: rig, base: T.units[0].base.clone() }, { obj: desk, base: T.units[1].base.clone() }, { obj: plate, base: plate.position.clone() }];
+  a.state = "spawning"; a.t = 0;
+  a.mixer.stopAllAction(); playOnce(a.mixer, a.clips.spawn);
+  makeCard(a);
+  agents.forEach(x => x.done = 0);
+  room.sinceHire = 0;
+  reorganize(true);
+  a.off = { x: a.offT.x, z: a.offT.z }; moveAgent(a);      // the newcomer appears at its desk; nobody else jumps
+  log("spawn", `${label(a)} hired as a ${a.role}: ${reason}`);
+  syncBar();
+  return true;
+}
+function growth(dt) {                    // every frame: hire when due, glide desks and the east wall to where they belong
+  if (GR.enabled && room.sinceHire >= GR.tasksPerHire && agents.length < GR.maxAgents)
+    hire(`${room.sinceHire} tasks finished since the last hire`) || (room.sinceHire = 0);
+  for (const a of agents) {
+    const dx = a.offT.x - a.off.x, dz = a.offT.z - a.off.z, dist = Math.hypot(dx, dz);
+    if (dist < 1e-4) continue;
+    const step = Math.min(dist, GR.moveSpeed * dt);
+    a.off.x += dx / dist * step; a.off.z += dz / dist * step;
+    moveAgent(a);
+  }
+  // The wall creeps outward with every finished task when the next hire will need a new bay
+  const full = agents.length >= room.cols * 2, more = GR.enabled && agents.length < GR.maxAgents;
+  const creep = full && more ? 0.6 * Math.min(1, room.sinceHire / GR.tasksPerHire) : 0;
+  room.target = Math.min(MAX_EDGE, room.x0 + BAY * (room.cols - 1 + creep) + MARGIN);
+  if (Math.abs(room.target - room.edge) > 1e-3)
+    setEdge(room.edge + THREE.MathUtils.clamp(room.target - room.edge, -GR.wallSpeed * dt, GR.wallSpeed * dt));
+}
+function syncGrowth() {
+  const left = Math.max(0, GR.tasksPerHire - room.sinceHire), capped = agents.length >= GR.maxAgents;
+  const depts = room.groups ? ` · ${room.groups.length} departments` : "";
+  $("gr-sum").textContent = `${agents.length} agents${depts} · ` +
+    (!GR.enabled ? "growth off" : capped ? "at the cap" : `next hire in ${left} task${left === 1 ? "" : "s"}`);
+  $("gr-enabled").checked = GR.enabled;
+  for (const [key, unit] of [["tasksPerHire", " finished tasks"], ["maxAgents", " agents"], ["deptAt", " agents"]]) {
+    $("gr-" + key).value = GR[key]; $("g-" + key).textContent = GR[key] + unit;
+  }
+  $("gr-hire").disabled = agents.length >= Math.min(GR.maxAgents, 6 + HIRE_NAMES.length);
+}
+
+
+// On your own machine the model sits next to this page; the published copy loads its uploaded asset.
+const MODEL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "agent_room.glb" : "/_blob/1fd241ed06ef5207eeb372adae0934dc";
+new THREE.GLTFLoader().load(MODEL, gltf => {
+  const root = gltf.scene;
+  gltf.animations.forEach(c => clips[c.name] = c);
+  whipTemplate = root.getObjectByName("WhipFX");
+  fireTemplate = root.getObjectByName("FireFX");
+  const fxNodes = new Set();
+  [whipTemplate, fireTemplate].forEach(t => t.traverse(o => fxNodes.add(o)));
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.frustumCulled = !o.isSkinnedMesh;
+    if (fxNodes.has(o)) { o.castShadow = o.isSkinnedMesh; return; }
+    o.castShadow = !o.name.startsWith("Label"); o.receiveShadow = true;
+  });
+  whipTemplate.removeFromParent(); fireTemplate.removeFromParent();
+  whipTemplate.position.set(0, 0, 0); fireTemplate.position.set(0, 0, 0);
+  scene.add(root);
+  root.updateMatrixWorld(true);
+
+  const rigs = [];
+  root.traverse(o => { if (o.name.startsWith("Agent_")) rigs.push(o); });   // each agent's armature
+  rigs.forEach(o => {
+    const name = o.name.slice(6), mats = [];
+    o.traverse(m => {                      // own copies, so one agent can char without tinting its desk
+      if (!m.isMesh) return;
+      m.material = m.material.clone();
+      mats.push({ mat: m.material, color: m.material.color.clone(), emis: m.material.emissive.clone(), glow: m.material.emissiveIntensity });
+    });
+    const a = makeAgent(name, o, (o.userData && o.userData.role) || "agent", (o.userData && o.userData.accent) || "#888", mats, name);
+    a.home = a.pos.clone();                // where it was built; its body, desk and name plate move together from here
+    a.units = [o, root.getObjectByName("Station_" + name), root.getObjectByName("Label_" + name)].map(obj => ({ obj, base: obj.position.clone() }));
+  });
+  room.rootNode = rigs[0].parent;
+  room.x0 = Math.min(...agents.map(a => a.home.x));
+  agents.forEach(a => { a.homeSeat = { col: Math.round((a.home.x - room.x0) / BAY), row: a.home.z < 0 ? 0 : 1 }; a.joined = a.homeSeat.col * 2 + a.homeSeat.row; });
+  room.rowZ = [0, 1].map(r => agents.find(a => a.homeSeat.row === r).home.z);
+  agents.sort((p, q) => p.pos.z - q.pos.z || p.pos.x - q.pos.x);
+  cmd.obj = root.getObjectByName("Commander");
+  if (cmd.obj && clips.CommanderIdle && clips.CommanderWhip) {
+    cmd.idle = clips.CommanderIdle; cmd.swing = clips.CommanderWhip;
+    cmd.mixer = new THREE.AnimationMixer(cmd.obj);
+    cmd.mixer.clipAction(cmd.idle).play();
+    cmd.obj.position.copy(PATROL[1]).setX(0);
+  } else cmd.obj = null;
+  buildBar();
+  buildShell(root);
+  reorganize(false);
+  setEdge(room.edge);
+  $("msg").hidden = true;
+}, undefined, () => fail("The room model could not be loaded. On your own machine, agent_room.glb must sit next to this page and the page must be opened through a web server."));
+
+// ---- pointer: left = whip, right = burn
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function pick(e) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(proxies, false)[0];
+  return hit ? hit.object.userData.agent : null;
+}
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+let drag = null;                           // touch: a drag pans the room, a tap acts on the agent under the finger
+canvas.addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const moved = drag.moved; drag = null;
+  const a = moved ? null : pick(e);
+  if (a) (tapMode === "burn" ? burn : whip)(a);
+});
+canvas.addEventListener("pointercancel", () => drag = null);
+canvas.addEventListener("pointerdown", e => {
+  if (e.pointerType === "touch") { drag = { id: e.pointerId, x: e.clientX, pan: panX, moved: false }; return; }
+  const a = pick(e);
+  if (!a) return;
+  if (e.button === 2) burn(a);
+  else if (e.button === 0) (tapMode === "burn" ? burn : whip)(a);
+});
+canvas.addEventListener("pointermove", e => {
+  if (drag && e.pointerId === drag.id) {
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 8) drag.moved = true;
+    if (drag.moved) { panX = drag.pan - dx * panScale; fit(); }
+    return;
+  }
+  const a = e.pointerType === "touch" ? null : pick(e);
+  canvas.style.cursor = a && a.state === "idle" ? "pointer" : "default";
+  hoverRing.visible = !!a;
+  $("tip").hidden = !a;
+  if (a) {
+    hoverRing.position.set(a.pos.x, 0.07, a.pos.z);
+    const r = stage.getBoundingClientRect();
+    $("tip").textContent = `${label(a)} · ${a.role}`;
+    $("tip").style.left = (e.clientX - r.left) + "px"; $("tip").style.top = (e.clientY - r.top) + "px";
+  }
+});
+canvas.addEventListener("pointerleave", () => { hoverRing.visible = false; $("tip").hidden = true; });
+document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
+  tapMode = b.dataset.mode;
+  document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b));
+}));
+
+$("sound").addEventListener("click", () => {
+  muted = !muted;
+  $("sound").textContent = muted ? "Sound off" : "Sound on";
+  $("sound").setAttribute("aria-pressed", !muted);
+  if (muted && actx) actx.suspend(); else audio();
+});
+
+// ---- frame loop
+const clock = new THREE.Clock();
+let checkTimer = 0, cardTimer = 0;
+function update(dt) {                      // one step of the whole room; the watchdog rides on this loop
+  if (!agents.length) return;
+  for (const a of agents) if (a.state === "idle") simulate(a, dt);
+  growth(dt);
+  if ((checkTimer += dt) >= WD.checkEvery) { checkTimer = 0; watchdog(); }
+  updateCommander(dt);
+  if ((cardTimer += dt) >= 0.25) { cardTimer = 0; refreshCards(); syncGrowth(); }
+  for (let i = effects.length - 1; i >= 0; i--) {
+    const fx = effects[i];
+    fx.mixer.update(dt); fx.t += dt;
+    if (fx.t > fx.life) { scene.remove(fx.obj); effects.splice(i, 1); }
+  }
+  for (const a of agents) {
+    a.mixer.update(dt);
+    if (a.impactIn > 0 && (a.impactIn -= dt) <= 0) {                       // the lash lands
+      a.pain = 0.45; sfxCrack(); sfxYelp(a.pitch);
+    }
+    if (a.pain > 0 && a.state === "idle") {                                // flash red where it hurts, then fade
+      a.pain = Math.max(0, a.pain - dt);
+      const k = a.pain / 0.45;
+      a.mats.forEach(m => { m.mat.emissive.copy(m.emis).lerp(RED, k); m.mat.emissiveIntensity = m.glow + (1.6 - m.glow) * k; });
+    }
+    if (a.state === "burning") {
+      a.t += dt;
+      const c = THREE.MathUtils.clamp((a.t - 0.35) / 1.2, 0, 1);          // char the body as it burns
+      a.mats.forEach(m => { m.mat.color.copy(m.color).lerp(CHAR, c); m.mat.emissive.copy(m.emis); m.mat.emissiveIntensity = m.glow * (1 - c); });
+      const env = Math.min(a.t / 0.4, 1) * THREE.MathUtils.clamp((2.7 - a.t) / 0.6, 0, 1);
+      a.light.intensity = env * (2.6 + 0.7 * Math.sin(a.t * 31) + 0.4 * Math.sin(a.t * 17));
+      if (a.t > 2.75) a.root.visible = false;
+      if (a.t > 4.3) respawn(a);                                          // a fresh replacement takes the post
+    } else if (a.state === "spawning") {
+      a.t += dt;
+      if (a.t > 0.8) { a.state = "idle"; syncBar(); }
+    }
+  }
+}
+renderer.setAnimationLoop(() => {
+  update(Math.min(clock.getDelta(), 0.1));
+  flicker(clock.elapsedTime);
+  renderer.render(scene, camera);
+});
+
+// ---- Watchdog panel: every control edits WD live and saves it
+function syncPanel() {
+  $("wd-enabled").checked = WD.enabled; $("wd-commander").checked = WD.commander; $("wd-handoff").checked = WD.handoff;
+  for (const [key, unit] of [["minSpeed", " wpm"], ["minEfficiency", "%"], ["maxErrors", "%"], ["grace", " s"], ["warmup", " s"], ["commanderMaxWhips", ""]]) {
+    $("wd-" + key).value = WD[key]; $("o-" + key).textContent = WD[key] + unit;
+  }
+  $("wd-sum").textContent = `Watchdog ${WD.enabled ? "on" : "off"} · Commander ${WD.commander ? "on" : "off"}`;
+}
+for (const key of ["minSpeed", "minEfficiency", "maxErrors", "grace", "warmup", "commanderMaxWhips"])
+  $("wd-" + key).addEventListener("input", e => { WD[key] = +e.target.value; saveWD(); syncPanel(); });
+$("wd-enabled").addEventListener("change", e => { WD.enabled = e.target.checked; saveWD(); syncPanel(); });
+$("wd-commander").addEventListener("change", e => { WD.commander = e.target.checked; saveWD(); syncPanel(); });
+$("wd-handoff").addEventListener("change", e => { WD.handoff = e.target.checked; saveWD(); });
+$("wd-reset").addEventListener("click", () => { Object.assign(WD, WATCHDOG_DEFAULTS); saveWD(); syncPanel(); });
+document.querySelectorAll("[data-break]").forEach(b => b.addEventListener("click", () => {
+  const ok = agents.filter(a => a.state === "idle" && !a.fault);
+  if (!ok.length) return;
+  const a = ok[Math.floor(Math.random() * ok.length)];
+  a.fault = b.dataset.break;
+  log("spawn", `Test: ${label(a)} made ${b.dataset.break === "malfunction" ? "to malfunction" : b.dataset.break}`);
+}));
+syncPanel();
+
+// ---- Growth panel
+for (const key of ["tasksPerHire", "maxAgents", "deptAt"])
+  $("gr-" + key).addEventListener("input", e => { GR[key] = +e.target.value; saveGR(); if (agents.length) reorganize(true); else syncGrowth(); });
+$("gr-enabled").addEventListener("change", e => { GR.enabled = e.target.checked; saveGR(); syncGrowth(); });
+$("gr-hire").addEventListener("click", () => { if (agents.length) hire("hired by hand"); });
+$("gr-reset").addEventListener("click", () => { Object.assign(GR, GROWTH_DEFAULTS); saveGR(); if (agents.length) reorganize(true); else syncGrowth(); });
+syncGrowth();
+</script>
+</body>
+</html>

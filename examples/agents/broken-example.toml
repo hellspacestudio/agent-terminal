@@ -1,0 +1,3 @@
+# Broken on purpose: the role is missing and "speed" is not a setting.
+name = "Broken"
+speed = 3

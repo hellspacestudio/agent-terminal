@@ -1,0 +1,19 @@
+# A theme is the only thing you change to restyle every video.
+# Required: name, setting, look, tone.  Optional: characters, vocabulary, avoid, opening_line.
+
+name = "roblox-dungeon-sao"
+setting = "A hundred-floor dungeon tower inside an online game that nobody can log out of. Dying in the game is permanent."
+look = "Blocky Roblox-style avatars, torch-lit stone corridors, glowing blue HUD panels, floating health bars, sword trails"
+tone = "Tense and high-stakes, with a twist in the last five seconds"
+opening_line = "On this floor,"
+
+characters = ["solo swordsman", "rookie player", "guild leader", "floor boss", "mysterious merchant"]
+vocabulary = ["floor", "boss room", "safe zone", "HP bar", "guild", "loot drop", "respawn", "party"]
+
+# Keeps the channel clear of other people's characters, logos and music.
+avoid = [
+  "Sword Art Online", "Kirito", "Asuna", "Aincrad", "NerveGear",
+  "character names from any existing show or game",
+  "real brand logos",
+  "copyrighted music",
+]

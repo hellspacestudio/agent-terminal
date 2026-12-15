@@ -1,0 +1,92 @@
+{
+  "theme": "deep-sea-station",
+  "skeleton": {
+    "hook": "A calm statement of a rule that sounds harmless",
+    "world_rule": "Everyone in a closed community obeys one absolute rule",
+    "protagonist": "A young member of the community who doubts the rule",
+    "beats": [
+      {
+        "purpose": "setup",
+        "what_happens": "The rule is shown being obeyed without question"
+      },
+      {
+        "purpose": "escalation",
+        "what_happens": "The lead notices the cost of the rule"
+      },
+      {
+        "purpose": "turn",
+        "what_happens": "The lead breaks the rule on purpose"
+      },
+      {
+        "purpose": "payoff",
+        "what_happens": "The true reason for the rule is revealed"
+      }
+    ],
+    "twist": "The rule protected the community from the lead, not the other way round",
+    "ending": "cliffhanger",
+    "length_seconds": 45,
+    "pacing": "Short sentences, a cut every two to three seconds, tension peaks at the turn"
+  },
+  "pack": {
+    "title": "[mock] deep-sea-station",
+    "premise": "Mock output: run without --mock for a real story.",
+    "shots": [
+      {
+        "seconds": "0-2",
+        "visual": "Wide shot of the airlock",
+        "voiceover": "Down here, nobody breaks the rule.",
+        "on_screen_text": "THE RULE",
+        "sfx": "low hum"
+      },
+      {
+        "seconds": "2-45",
+        "visual": "Placeholder",
+        "voiceover": "Until today.",
+        "on_screen_text": "",
+        "sfx": "heartbeat"
+      }
+    ],
+    "assets": {
+      "characters": [
+        "placeholder"
+      ],
+      "environments": [
+        "airlock"
+      ],
+      "props": [],
+      "sfx": [
+        "low hum",
+        "heartbeat"
+      ]
+    },
+    "platforms": {
+      "youtube_shorts": {
+        "title": "[mock] deep-sea-station",
+        "caption": "[mock] caption",
+        "hashtags": [
+          "#mock"
+        ]
+      },
+      "instagram_reels": {
+        "title": "[mock] deep-sea-station",
+        "caption": "[mock] caption",
+        "hashtags": [
+          "#mock"
+        ]
+      },
+      "tiktok": {
+        "title": "[mock] deep-sea-station",
+        "caption": "[mock] caption",
+        "hashtags": [
+          "#mock"
+        ]
+      }
+    }
+  },
+  "originality": {
+    "shared_phrases": 0.0,
+    "longest_run": 2,
+    "passed": true
+  },
+  "source_file": "lantern-town.txt"
+}

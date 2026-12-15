@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentWhip: add agents</title>
+<style>
+:root { color-scheme: dark; --bg: #0d0e14; --panel: #1a1b24; --ink: #eef0f5; --muted: #9aa4b8; --line: #333b4e; --ok: #6fd08c; --bad: #ff6a2b; --accent: #e0a84a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 18px; }
+h1 { font: 700 26px/1 "Barlow Condensed", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .02em; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+p { margin: 0; color: var(--muted); }
+code { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12.5px; }
+#zone { border: 2px dashed var(--line); border-radius: 12px; padding: 34px 16px; text-align: center; background: var(--panel); cursor: pointer; transition: border-color .15s, background .15s; }
+#zone:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+#zone.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+#zone strong { display: block; font-size: 17px; margin-bottom: 4px; }
+#results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#results li { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 0 6px 6px 0; padding: 8px 10px; }
+#results li.ok { border-left-color: var(--ok); } #results li.bad { border-left-color: var(--bad); }
+#results .head { font-weight: 600; } #results .ok .head { color: var(--ok); } #results .bad .head { color: var(--bad); }
+#results .why { color: var(--muted); margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+tr:last-child td { border-bottom: 0; }
+td.status { white-space: nowrap; }
+.badge { display: inline-block; font-size: 11.5px; padding: 0 6px; border-radius: 9px; background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); margin-left: 6px; }
+.muted { color: var(--muted); }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+summary { cursor: pointer; font-weight: 600; }
+pre { margin: 8px 0 0; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow-x: auto; font-size: 12.5px; }
+#conn { font-size: 12.5px; }
+#conn.bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Add agents</h1>
+    <p>Drop agent files here and they join the running dashboard straight away. Each file is saved in <code>__DIR__/</code> next to your config, so it is loaded again next time.</p>
+  </div>
+
+  <div id="zone" tabindex="0" role="button" aria-describedby="zone-hint">
+    <strong>Drop agent files here</strong>
+    <span id="zone-hint" class="muted">or click to choose them · <code>.toml</code> or <code>.json</code>, one or more at a time</span>
+    <input type="file" id="pick" accept=".toml,.json" multiple hidden>
+  </div>
+
+  <ul id="results" aria-live="polite"></ul>
+
+  <section>
+    <h2>Agents in the dashboard <span id="conn" class="muted"></span></h2>
+    <table>
+      <thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Working on</th><th>Done</th></tr></thead>
+      <tbody id="list"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+    </table>
+  </section>
+
+  <details>
+    <summary>What an agent file looks like</summary>
+    <p style="margin-top:8px">The same settings as an <code>[[agents]]</code> entry in your config. <code>name</code> and <code>role</code> are required and the name must be new.</p>
+    <pre>name = "Hooksmith"
+role = "hook writer"
+adapter = "mock"            # or "subprocess" with a command, to run a real program
+# command = 'claude -p "{task}. Continue from: {checkpoint}"'
+tasks = ["Write three hooks for the next video", "Pick the strongest hook"]</pre>
+    <p style="margin-top:8px">Several agents in one file: put each under its own <code>[[agents]]</code> heading. JSON files use the same keys.</p>
+  </details>
+</main>
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+const zone = $("zone"), pick = $("pick");
+
+function result(ok, head, why) {
+  const li = document.createElement("li");
+  li.className = ok ? "ok" : "bad";
+  const h = document.createElement("div"); h.className = "head"; h.textContent = head;
+  li.appendChild(h);
+  if (why) { const w = document.createElement("div"); w.className = "why"; w.textContent = why; li.appendChild(w); }
+  $("results").prepend(li);
+}
+
+async function upload(file) {
+  if (!/\.(toml|json)$/i.test(file.name)) return result(false, `${file.name} was not added`, "Agent files must end in .toml or .json.");
+  if (file.size > 256 * 1024) return result(false, `${file.name} was not added`, "The file is larger than 256 KB.");
+  let r, data;
+  try {
+    r = await fetch("/agents", { method: "POST", headers: { "Content-Type": "application/json", "X-Drop-Token": TOKEN },
+                                  body: JSON.stringify({ filename: file.name, text: await file.text() }) });
+    data = await r.json();
+  } catch (e) {
+    return result(false, `${file.name} was not added`, "The dashboard did not answer. Is it still running?");
+  }
+  if (data.ok) {
+    const names = data.agents.map(a => `${a.name} (${a.role}${a.tasks ? `, ${a.tasks} task${a.tasks > 1 ? "s" : ""}` : ", no tasks yet"})`).join(", ");
+    result(true, `Added ${names}`, `From ${data.file}, saved as ${data.saved_as}. ${data.agents.some(a => a.tasks) ? "It starts working now." : "It is ready and will take tasks routed to its role."}`);
+  } else {
+    result(false, `${file.name} was not added`, data.error || `The dashboard answered with error ${r.status}.`);
+  }
+  refresh();
+}
+function take(files) { for (const f of files) upload(f); }
+
+zone.addEventListener("click", () => pick.click());
+zone.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick.click(); } });
+pick.addEventListener("change", () => { take(pick.files); pick.value = ""; });
+["dragenter", "dragover"].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => zone.addEventListener(t, e => { e.preventDefault(); zone.classList.remove("over"); }));
+zone.addEventListener("drop", e => take(e.dataTransfer.files));
+// a file dropped next to the box should not open in the tab and lose the page
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => { e.preventDefault(); if (e.target !== zone && !zone.contains(e.target)) take(e.dataTransfer.files); });
+
+async function refresh() {
+  try {
+    const r = await fetch("/agents", { headers: { "X-Drop-Token": TOKEN } });
+    if (!r.ok) throw new Error(r.status);
+    const { agents } = await r.json();
+    const body = $("list"); body.textContent = "";
+    for (const a of agents) {
+      const tr = document.createElement("tr");
+      const cell = (text, cls) => { const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; };
+      const n = cell(a.name);
+      if (a.dropped) { const b = document.createElement("span"); b.className = "badge"; b.textContent = "added here"; b.title = a.file; n.appendChild(b); }
+      cell(a.role); cell(a.status, "status"); cell(a.task || "—", a.task ? "" : "muted"); cell(String(a.done));
+      body.appendChild(tr);
+    }
+    $("conn").textContent = `· ${agents.length} agents`; $("conn").className = "muted";
+  } catch (e) {
+    $("conn").textContent = "· the dashboard is not answering"; $("conn").className = "bad";
+  }
+}
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

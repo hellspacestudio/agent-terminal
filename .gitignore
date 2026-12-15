@@ -1,0 +1,6 @@
+# made while running; not code
+runtime/
+logs/
+agents.d/
+__pycache__/
+*.pyc*.blend1

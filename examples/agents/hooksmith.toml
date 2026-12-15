@@ -1,0 +1,5 @@
+# A single agent. Drop this file on the drop page to add it.
+name = "Hooksmith"
+role = "hook writer"
+adapter = "mock"
+tasks = ["Write three hooks for the next video", "Pick the strongest hook"]

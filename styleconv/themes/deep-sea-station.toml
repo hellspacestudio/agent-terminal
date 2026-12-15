@@ -1,0 +1,12 @@
+# A second theme, to show that swapping is one flag: --theme themes/deep-sea-station.toml
+
+name = "deep-sea-station"
+setting = "A research station on the ocean floor, months from the surface, where the crew follow strict survival rules"
+look = "Low-poly crew in orange dive suits, dark teal water, porthole windows, red emergency lighting, bioluminescent creatures"
+tone = "Quiet dread that builds slowly, ending on an unanswered question"
+opening_line = "Down here,"
+
+characters = ["new crew member", "station chief", "the diver who came back", "something outside the glass"]
+vocabulary = ["airlock", "pressure", "the trench", "oxygen", "shift", "hull", "sonar"]
+
+avoid = ["character names from any existing show or game", "real brand logos", "copyrighted music"]

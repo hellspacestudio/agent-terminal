@@ -1,0 +1,84 @@
+# Demo: six simulated agents. Three of them are built to misbehave so you can
+# watch auto-incinerate fire within the first ~30 seconds.
+
+[budget]
+total_rate = 120      # work units (think tokens) per second, shared by running agents
+whip_seconds = 30
+max_whip_level = 3
+
+[thresholds]          # short limits so the demo is quick
+auto_incinerate = true
+max_task_seconds = 120
+stuck_after_seconds = 4
+kill_stuck_after_seconds = 9
+warmup_seconds = 4
+min_efficiency = 0.4
+slow_grace_seconds = 6
+relevance_interval = 2
+relevance_window = 8
+relevance_min_lines = 4
+min_relevance = 0.4
+relevance_strikes = 3
+max_respawns = 3
+
+[[agents]]
+name = "Scout"
+role = "researcher"
+loop_tasks = true
+mock = { fault_chance = 0.05 }
+[[agents.tasks]]
+title = "Survey vector database options"
+keywords = ["vector", "database", "index", "embedding"]
+size = 1500
+[[agents.tasks]]
+title = "Summarise retrieval benchmarks"
+keywords = ["retrieval", "benchmark", "recall", "latency"]
+size = 1200
+
+[[agents]]
+name = "Forge"
+role = "coder"
+loop_tasks = true
+mock = { fault_chance = 0.05 }
+[[agents.tasks]]
+title = "Implement the login API endpoint"
+keywords = ["login", "endpoint", "token", "handler"]
+size = 2200
+
+[[agents]]
+name = "Sloth"
+role = "tester"
+loop_tasks = true
+mock = { fault = "slow", fault_after = 5, fault_chance = 0.1 }
+[[agents.tasks]]
+title = "Write unit tests for the parser"
+keywords = ["test", "parser", "assert", "fixture"]
+size = 1800
+
+[[agents]]
+name = "Drift"
+role = "writer"
+loop_tasks = true
+mock = { fault = "drift", fault_after = 8, fault_chance = 0.1 }
+[[agents.tasks]]
+title = "Draft the release notes"
+keywords = ["release", "notes", "changelog", "feature"]
+size = 1800
+
+[[agents]]
+name = "Mute"
+role = "reviewer"
+loop_tasks = true
+mock = { fault = "stall", fault_after = 12, fault_chance = 0.1 }
+[[agents.tasks]]
+title = "Review the payment module diff"
+keywords = ["payment", "review", "diff", "refund"]
+size = 1800
+
+[[agents]]
+name = "Spare"
+role = "analyst"
+[[agents.tasks]]
+title = "Check dashboard metrics"
+keywords = ["metric", "dashboard", "chart"]
+size = 250

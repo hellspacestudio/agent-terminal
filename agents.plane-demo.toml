@@ -1,0 +1,49 @@
+# Plane link demo: a pretend Plane project and mock agents, so nothing needs an account.
+#     python -m agentwhip --config agents.plane-demo.toml
+# For a real project, copy the [plane] block into your agents.toml, set fake = false,
+# fill in workspace and project_id, and set the PLANE_API_KEY environment variable.
+
+[budget]
+total_rate = 240
+
+[thresholds]
+min_throughput = 2.0
+
+[plane]
+fake = true              # false = talk to the real Plane
+workspace = ""           # the slug in your Plane URLs: app.plane.so/<workspace>/...
+project_id = ""          # the project's id (in the project URL)
+poll_seconds = 5         # how often to look for new work items
+max_parallel = 4         # work items in progress at once
+pickup_groups = ["backlog", "unstarted"]   # state groups that mean "ready to be picked up"
+report = true            # move the item's state and comment on it in Plane
+# started_state = "In Progress"   # default: the first state in the "started" group
+# done_state = "Done"             # default: the first state in the "completed" group
+# default_agent = "Scout"         # who gets items that match nobody (default: nobody)
+
+# Agents get their tasks from Plane, so they list none here.
+# An agent takes items labelled with its role, or with any word in `handles`,
+# or labelled  agent:<Name>.
+
+[[agents]]
+name = "Scout"
+role = "research"
+
+[[agents]]
+name = "Pixel"
+role = "3d and sfx"
+handles = ["assets", "render", "sound"]
+
+[[agents]]
+name = "Voxel"
+role = "3d and sfx"
+handles = ["assets", "render", "sound"]
+
+[[agents]]
+name = "Cutter"
+role = "editing"
+handles = ["edit", "schedule"]
+
+[[agents]]
+name = "Forge"
+role = "coder"

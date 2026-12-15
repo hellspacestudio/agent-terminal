@@ -1,0 +1,66 @@
+# Template for real agents. Copy to agents.toml, edit, then run:
+#     python -m agentwhip
+# Every setting is optional unless marked REQUIRED. Defaults are in agentwhip/config.py.
+
+[budget]
+total_rate = 120        # units/sec shared by all running agents (1 unit ~ 1 token ~ 4 chars)
+whip_seconds = 30       # how long one whip lasts
+max_whip_level = 3      # each whip doubles the weight: x2, x4, x8
+
+[thresholds]
+auto_incinerate = true
+# Too slow
+max_task_seconds = 300          # kill if one incarnation runs longer than this
+stuck_after_seconds = 15        # no output this long -> shown as "stuck"
+kill_stuck_after_seconds = 45   # no output this long -> incinerate
+warmup_seconds = 10             # no speed checks before this
+min_throughput = 2.0            # units/sec; 0 = off
+slow_grace_seconds = 20         # must stay below the minimum this long
+# Wrong output
+relevance_interval = 5          # seconds between checks
+relevance_window = 10           # score the last N lines
+relevance_min_lines = 5
+min_relevance = 0.3             # fraction of lines that must match the task; 0 = off
+relevance_strikes = 3           # failed checks in a row before the kill
+# Replacement
+max_respawns = 3                # automatic replacements per task, then the task is dropped
+
+# Optional LLM judge. Gets JSON on stdin {"task","keywords","output"}, prints 0..1.
+# [judge]
+# command = "python examples/judge_example.py"
+# interval_seconds = 20
+
+[[agents]]
+name = "Echo"                   # REQUIRED, unique
+role = "demo worker"            # REQUIRED
+adapter = "subprocess"
+# Placeholders: {task} {role} {name} {checkpoint} {progress}
+command = 'python examples/echo_agent.py "{task}"'
+[[agents.tasks]]
+title = "Count the inventory"   # keywords default to the words of the title
+[[agents.tasks]]
+title = "Summarise the sales report"
+keywords = ["sales", "report", "summarise"]
+forbid_regex = "as an AI language model"   # instant "wrong output"
+
+[[agents]]
+name = "Hanger"
+role = "demo worker"
+adapter = "subprocess"
+command = 'python examples/echo_agent.py "{task}" --hang-at 0.4'   # hangs once, gets replaced
+[agents.thresholds]             # per-agent overrides
+stuck_after_seconds = 4
+kill_stuck_after_seconds = 8
+[[agents.tasks]]
+title = "Index the documents"
+
+# A real CLI agent looks the same, for example Claude Code in print mode:
+# [[agents]]
+# name = "Claude"
+# role = "coder"
+# adapter = "subprocess"
+# command = 'claude -p "{task}. Continue from: {checkpoint}"'
+# cwd = 'C:\path\to\your\repo'
+# [[agents.tasks]]
+# title = "Fix the failing unit tests"
+# keywords = ["test", "fix", "pass", "fail"]

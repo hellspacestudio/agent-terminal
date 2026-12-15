@@ -1,0 +1,332 @@
+# AgentWhip
+
+A terminal dashboard for bossing AI agents around: watch them, **whip** the ones
+you want faster, and **incinerate** (kill and replace) the slow or off-task ones.
+
+## Setup (Windows PowerShell)
+
+1. Install Python 3.11 or newer, if `python --version` does not work:
+
+   ```powershell
+   winget install --id Python.Python.3.12 --source winget --scope user
+   ```
+
+   Then **open a new terminal** so `python` is found.
+
+2. In this folder, install the one dependency:
+
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+
+## Run the demo
+
+```powershell
+python -m agentwhip --demo
+```
+
+Six fake agents start. Within about 30 seconds three of them misbehave and get
+incinerated and replaced on their own: `Sloth` (too slow), `Drift` (off-task
+output) and `Mute` (stops responding). Watch the event log at the bottom right.
+
+Use Windows Terminal for best results (the old console window draws it less nicely).
+
+## Keys
+
+| Key | Action |
+| --- | --- |
+| `↑` / `↓` | Select an agent |
+| `w` | **Whip**: boost the selected agent's priority (press again for more, up to x8) |
+| `c` | Calm: remove the whip |
+| `x` | **Incinerate** the selected agent now and spawn a replacement |
+| `a` | Turn auto-incinerate on / off |
+| `k` | Cull: retire the agents the culler proposed (see Git keeper and culling) |
+| `u` | Undo the last cull |
+| `q` | Quit (stops all agents) |
+
+## What you see
+
+- **Status**: `idle` (no task), `working`, `stuck` (no output for a while), `failed` (could not launch).
+- **Time**: time on the current task. **Speed**: work units per second over the last 5 seconds (1 unit ≈ 1 token ≈ 4 characters of output).
+- **Budget**: this agent's share of the shared rate budget. **On-task**: how well recent output matches the task.
+- **Agent#2** means the second incarnation: the first one was incinerated.
+
+## How it works
+
+**Whip.** All running agents share one rate budget (`total_rate` units/sec).
+Each agent has a weight, normally 1. A whip doubles it (x2, x4, x8) for
+`whip_seconds`, so that agent gets a bigger slice and everyone else a smaller one.
+For real processes the whip also raises the Windows process priority
+(Above Normal, then High) and writes the new budget to a small control file
+(`AGENT_CONTROL_FILE`) that an agent can read to pace itself.
+
+**Auto-incinerate.** Every quarter second each agent is checked against the
+thresholds in the config:
+
+| Reason | Rule |
+| --- | --- |
+| timeout | on the task longer than `max_task_seconds` |
+| stuck | no output for `kill_stuck_after_seconds` |
+| too slow | speed below `min_throughput` (or below `min_efficiency` × its budget) for `slow_grace_seconds` |
+| off-task | fewer than `min_relevance` of the last `relevance_window` lines match the task, `relevance_strikes` checks in a row |
+| wrong output | a line matches the task's `forbid_regex` |
+| crash | the process exits with a non-zero code |
+
+The agent is killed and a fresh one starts in the same role on the same task,
+continuing from the last reported progress and checkpoint. After `max_respawns`
+automatic replacements the task is dropped, so nothing loops forever.
+
+**Event log.** Every kill, replacement and whip is shown with its reason and
+also saved to `logs/events.jsonl`.
+
+## Using your own agents
+
+Copy `agents.example.toml` to `agents.toml`, edit it, and run:
+
+```powershell
+python -m agentwhip
+```
+
+To try the example file as-is (two small real processes, one hangs and gets replaced):
+
+```powershell
+python -m agentwhip --config agents.example.toml
+```
+
+### Assumptions (change these to fit how your agents really run)
+
+- **An agent is a command-line program.** The `subprocess` adapter starts your
+  `command` once per task and reads what it prints. The task text is passed in
+  through `{task}` in the command and the `AGENT_TASK` environment variable.
+  Exit code 0 means "task done".
+- **Output is the health signal.** Speed is measured from printed text; silence means stuck.
+- **"Wrong output" is a keyword match by default.** A line counts as on-task if it
+  contains one of the task's `keywords` (default: the words of the task title) or
+  matches `expect_regex`. This is cheap but crude, so pick keywords with care.
+  For a smarter check, set `[judge] command` to a script that asks an LLM and
+  prints a 0 to 1 score (see `examples/judge_example.py` for the format).
+- **Resuming is cooperative.** A replacement gets `{checkpoint}` and `{progress}`
+  (also `AGENT_CHECKPOINT`, `AGENT_PROGRESS`). Agents that print `@@progress 0.4`
+  and `@@checkpoint some text` can pick up where the last one stopped; agents that
+  don't simply start the task again. See `examples/echo_agent.py`.
+- **The budget is advisory for real agents.** The dashboard cannot throttle
+  someone else's API calls. It raises OS priority and publishes the budget; an
+  agent has to read the control file to obey it. In the demo the budget is enforced.
+
+Agents that are not command-line programs (an HTTP service, a queue worker) need
+a new adapter: a small class with `start`, `poll`, `set_allocation` and `kill`
+in `agentwhip/adapters.py`.
+
+## Tasks from Plane
+
+Add a `[plane]` section to your config and the agents take their tasks from a
+Plane project instead of from the config file. The Plane link only dispatches;
+the dashboard still runs, watches, whips and replaces the agents.
+
+Try it with a pretend project (no account needed):
+
+```powershell
+python -m agentwhip --config agents.plane-demo.toml
+```
+
+For a real project:
+
+1. In Plane, open Profile Settings, Personal Access Tokens, and add a token.
+2. Put it in an environment variable. Do not put it in the config file.
+   ```powershell
+   $env:PLANE_API_KEY = "paste-your-token-here"
+   ```
+3. In `[plane]`, set `fake = false`, `workspace` (the slug in your Plane URLs) and
+   `project_id` (in the project's URL).
+
+How it decides:
+
+- **Pickup:** every `poll_seconds` it reads the project's work items and takes
+  those in a `backlog` or `unstarted` state.
+- **Routing:** a label `agent:<Name>` picks that agent. Otherwise a label equal to
+  an agent's `role` or one of its `handles` picks that pool of agents. Otherwise a
+  matching word in the title. Otherwise `default_agent`, if set.
+- **Hand-off:** the agent gets the item's name as `{task}`, its description as
+  `{details}` and its id as `{ref}` (also `AGENT_DETAILS`, `AGENT_REF`).
+- **Swarm:** every idle matching agent gets an item at once, up to `max_parallel`.
+  Urgent items go first. Give several agents the same role to make a pool.
+- **Dependencies:** a parent item waits for its sub-items. An item whose
+  description has a line like `Depends on: #12, #15` waits for those items.
+- **Reporting:** on pickup it moves the item to the first "started" state and
+  comments who took it; when done, to the first "completed" state. If no agent
+  matches, or an agent gives up, it comments once and leaves the item for you.
+
+All settings are in the `[plane]` block of `agents.plane-demo.toml`.
+
+## Adding agents by drag and drop
+
+While the dashboard runs, open **http://127.0.0.1:8770** in your browser and drop
+agent files on the page (or click it to choose them). Each one is checked,
+added to the running dashboard and starts its tasks at once. No restart needed.
+
+An agent file is TOML or JSON with the same settings as an `[[agents]]` entry.
+`name` and `role` are required and the name must be new:
+
+```toml
+name = "Hooksmith"
+role = "hook writer"
+adapter = "mock"
+tasks = ["Write three hooks for the next video"]
+```
+
+Put several `[[agents]]` tables in one file to add several at once. Examples are
+in `examples/agents/`, including `broken-example.toml` to see an error.
+
+- **Success:** a green line names the agents added and where the file was saved.
+  They show "added here" in the list below, which refreshes every 2 seconds.
+- **Errors:** a red line says why: wrong file type, broken TOML/JSON with line and
+  column, missing name or role, an unknown setting, a subprocess agent without a
+  command, or a name that already exists. Nothing is added from a file with an error.
+- **Kept:** dropped files are saved in `agents.d/` next to your config and loaded
+  again at every start. Delete a file there to remove that agent next time.
+- **Safety:** the page only listens on this computer, and requests need a token
+  that is written into the page, so other websites cannot add agents.
+
+Options: `--drop-port 8771` for another port, `--no-drop` to turn it off.
+
+## Trend watchdog and Obsidian notes
+
+Add a `[watchdog]` section and a watchdog scans your niche on a timer, keeps
+notes in your Obsidian vault, and adds an agent when the team has a gap.
+
+Try it with sample data (no account needed; notes go to `runtime/demo-vault`):
+
+```powershell
+python -m agentwhip --config agents.watchdog-demo.toml
+```
+
+For real use, in `[watchdog]`: set `fake = false`, `vault` to your vault's folder,
+`niche`, and add `[[watchdog.sources]]`. Two kinds of source work today:
+
+- `rss`: any RSS or Atom feed. A YouTube channel's feed needs no key.
+- `youtube_search`: most-viewed recent videos for a search. Needs a YouTube Data
+  API key in the `YOUTUBE_API_KEY` environment variable.
+
+TikTok and Instagram have no open feed for this, so they are not read directly.
+
+**Notes.** One note per finding in `Viral Research/Formats`, `Topics` or
+`Breakouts`. Each has the same properties (title, type, tags, keywords, created,
+updated, seen) and the same sections (summary, why it works, evidence with source
+links, how to use it, related notes). A finding that matches an existing note adds
+its new evidence to that note instead of making a second one. `Index.md` lists
+everything; `Log/` has one entry per scan. The watchdog only writes inside its
+own folder.
+
+**Analysis.** With `analyser = "auto"` it uses Claude when you are signed in
+(`ant auth login`, or `ANTHROPIC_API_KEY`), and otherwise a simple built-in
+analyser that spots repeated title openers, repeated subjects and view outliers.
+
+**When it adds an agent.** You list the kinds of agent it may add under
+`[[watchdog.capabilities]]`, each with keywords, a role and a purpose. The rule:
+a capability gets an agent when at least `min_evidence` different findings called
+for it within `window_days` and no current agent covers it.
+
+**Safeguards.** `max_agents` (total cap), `max_spawned` (cap on watchdog-made
+agents), `spawn_cooldown_minutes`, one agent per capability, and it can never
+create a kind of agent you did not list. `spawn_mode = "propose"` makes it write
+the proposal down and create nothing. Every decision, with its reason and the
+notes behind it, is in `Viral Research/Agents/Spawn log.md`.
+
+## Git keeper and culling
+
+Two helpers that keep the workspace clean. Both are off until you add their
+section to the config.
+
+**Assumptions** (change them if they do not fit): your code is in a Git
+repository; Git is reached through the official Git MCP server
+(`mcp-server-git`), started as a child process and limited to that one
+repository; your agents are the ones this dashboard runs.
+
+One-time setup:
+
+```powershell
+pip install mcp-server-git mcp
+```
+
+### Save points, rollback and the archive
+
+Run these from this folder (replace the path with your repository):
+
+```powershell
+python -m agentwhip.gitkeeper --repo "C:\path\to\repo" save "before refactor"
+```
+
+| Command | What it does |
+| --- | --- |
+| `save "reason"` | commits your changes (if any) and makes a branch `savepoint/<time>-<reason>` |
+| `savepoints` | lists save points, with whether the check passed |
+| `rollback savepoint/...` | shows the plan. Add `--yes` to do it: your work is saved first, then you are moved to a **new** branch `restore/...` that starts at the save point. Your old branch is not touched. |
+| `archive` | lists old files: unchanged for 90 days (`--days`) and not mentioned by any other file. Add `--yes` to move them out. `--paths old/ a.py` picks files yourself. |
+| `unarchive <batch>` | puts an archive batch back |
+| `undo` | reverses the last rollback or archive (add `--yes`) |
+| `log` | everything the keeper did |
+
+The archive is a separate folder beside the repository, `<repo>-archive/<date-time>/`,
+so it never shows up in your working tree or in Git. Files there are read-only,
+and each batch has a `MANIFEST.json` (what, why, checksum) and a `README.txt`
+saying how to put it back. A save point is made before every archive, so the
+files are also in Git.
+
+Inside the dashboard, add:
+
+```toml
+[gitkeeper]
+repo = 'C:\path\to\repo'
+savepoint_minutes = 30          # automatic save point when there are changes
+check = "python -m pytest -q"   # optional: marks save points good or bad
+stale_days = 90
+```
+
+It then makes save points on its own, and when the check fails it **suggests**
+the rollback command for the last good save point. It never rolls back or
+archives by itself.
+
+### Culling redundant agents
+
+```toml
+[cull]
+mode = "propose"        # or "auto", or "off"
+idle_minutes = 10
+max_failed_kills = 4
+min_per_role = 1
+max_culls_per_hour = 3
+protect = ["Scout"]
+```
+
+| Rule | When |
+| --- | --- |
+| twin | two agents with the same role, command and tasks. The one that finished less goes; its waiting tasks move to the twin. |
+| idle | nothing to do for `idle_minutes` while another agent covers the role |
+| burner | incinerated `max_failed_kills` times without finishing anything |
+
+In `propose` mode the event log shows `PROPOSE` and nothing happens until you
+press **k**. Retiring stops the agent's process and parks it (status `retired`);
+press **u** to bring back the last one, with the tasks its twin has not started.
+It never takes the last agent of a role, a protected agent, or one you brought
+back. Every proposal, cull and restore goes to `logs/culls.jsonl`.
+
+## Testing without the screen
+
+```powershell
+python -m agentwhip --demo --headless 60 --fast
+```
+
+Prints the event log for 60 simulated seconds and exits.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `agents.demo.toml` | the demo agents and thresholds |
+| `agents.example.toml` | template for real agents, every setting explained |
+| `agentwhip/manager.py` | budget, whip, checks, incinerate and replace, event log |
+| `agentwhip/adapters.py` | mock adapter and subprocess adapter |
+| `agentwhip/judge.py` | on-task scoring (keywords, optional LLM judge) |
+| `agentwhip/app.py` | the screen |
+| `agentwhip/gitkeeper.py` | save points, rollback, archive, through the Git MCP server |
+| `agentwhip/culler.py` | finds and retires redundant agents |

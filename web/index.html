@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentWhip control room</title>
+<meta name="claude:search" content="An interactive control room for a team of simulated AI agents. You watch each agent's status, task progress, speed and share of a shared budget, whip one to give it more budget, incinerate one to replace it, and tune the watchdog that kills slow, silent or off-task agents automatically. A live event log records every kill and replacement. It looks like an operations dashboard with a table, a detail panel and sliders; also an agent supervisor or orchestration demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: summary strip on top, agent table left, selected agent + watchdog right, event log below. */
+:root {
+  --bg: #eceff3;
+  --panel: #ffffff;
+  --ink: #1a2130;
+  --muted: #5b6577;
+  --line: #d4d9e2;
+  --accent: #d2440c;
+  --accent-ink: #ffffff;
+  --ok: #1c8048;
+  --warn: #a96a12;
+  --bad: #c22727;
+  --soft: #f4f6f9;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #13161c; --panel: #1b2029; --ink: #e7eaf0; --muted: #98a2b4; --line: #2e3542;
+    --accent: #ff7b3e; --accent-ink: #1a1009; --ok: #4fc58c; --warn: #e6b556; --bad: #ff6f6f; --soft: #222833;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #13161c; --panel: #1b2029; --ink: #e7eaf0; --muted: #98a2b4; --line: #2e3542;
+  --accent: #ff7b3e; --accent-ink: #1a1009; --ok: #4fc58c; --warn: #e6b556; --bad: #ff6f6f; --soft: #222833;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
+h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; letter-spacing: .01em; }
+h1 { font-size: 34px; line-height: 1; text-transform: uppercase; }
+h1 span { color: var(--accent); }
+h2 { font-size: 20px; text-transform: uppercase; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+.lede { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+button { font: 500 14px var(--body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible, input:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+button.small { padding: 4px 9px; font-size: 13px; }
+.switch { display: inline-flex; align-items: center; gap: 8px; }
+.switch b { font-family: var(--mono); font-weight: 500; }
+.switch[aria-pressed="true"] b { color: var(--ok); }
+.switch[aria-pressed="false"] b { color: var(--bad); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.stat { background: var(--panel); padding: 10px 14px; }
+.stat .k { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.stat .v { font: 500 22px var(--mono); font-variant-numeric: tabular-nums; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.panel > .head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.panel > .body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; min-width: 820px; border-collapse: collapse; }
+th { text-align: left; font: 500 12px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr { cursor: pointer; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--soft); }
+tbody tr[aria-selected="true"] { background: var(--soft); box-shadow: inset 3px 0 0 var(--accent); }
+.name { font-weight: 600; }
+.role { font-size: 12.5px; color: var(--muted); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font: 500 12.5px var(--mono); padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.pill.working { color: var(--ok); } .pill.stuck { color: var(--bad); } .pill.idle { color: var(--muted); }
+.task { min-width: 200px; }
+.task .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.bar { height: 6px; background: var(--soft); border: 1px solid var(--line); border-radius: 3px; margin-top: 5px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ink); width: 0; }
+.speed { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.spark { width: 70px; height: 24px; flex: none; }
+.spark .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.spark .ln { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.spark .dot { fill: var(--accent); }
+.whipped { color: var(--accent); font-weight: 600; }
+.low { color: var(--bad); } .fine { color: var(--ok); }
+.acts { display: flex; gap: 6px; white-space: nowrap; }
+
+.output { font: 12.5px/1.55 var(--mono); background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; height: 176px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.output div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+.slider output { font-family: var(--mono); }
+
+.log { max-height: 300px; overflow-y: auto; font: 13px/1.5 var(--mono); }
+.log .ev { display: grid; grid-template-columns: 70px 78px 84px minmax(0, 1fr); gap: 8px; padding: 5px 14px; border-bottom: 1px solid var(--line); }
+.log .ev:last-child { border-bottom: 0; }
+.log .kind { font-weight: 500; }
+.KILL .kind { color: var(--bad); } .REPLACE .kind { color: var(--ok); } .WHIP .kind { color: var(--accent); }
+.DONE .kind, .SPAWN .kind, .INFO .kind, .GIVEUP .kind { color: var(--muted); }
+.log .msg { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .log .ev { grid-template-columns: 62px 70px minmax(0, 1fr); } .log .who { display: none; } }
+.chips { display: flex; gap: 6px; }
+.chips button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+kbd { font: 12px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--soft); }
+.keys { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Agent<span>Whip</span> control room</h1>
+      <p class="lede">Six simulated agents share one work budget. Whip an agent to give it a bigger share. Incinerate one to replace it with a fresh copy that resumes the task.</p>
+    </div>
+    <div class="controls">
+      <button id="auto" class="switch" aria-pressed="true">Auto-incinerate <b>ON</b></button>
+      <button id="pause">Pause</button>
+      <button id="reset">Restart</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="Summary">
+    <div class="stat"><div class="k">Running</div><div class="v" id="s-run">0 / 6</div></div>
+    <div class="stat"><div class="k">Stuck now</div><div class="v" id="s-stuck">0</div></div>
+    <div class="stat"><div class="k">Incinerated</div><div class="v" id="s-kills">0</div></div>
+    <div class="stat"><div class="k">Tasks finished</div><div class="v" id="s-done">0</div></div>
+    <div class="stat"><div class="k">Output, units/s</div><div class="v" id="s-rate">0</div></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="head"><h2>Agents</h2><span class="muted">Click a row to select it</span></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Agent</th><th>Status</th><th>Task</th><th>Time</th><th>Speed</th><th>Budget</th><th>On-task</th><th>Actions</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="panel">
+        <div class="head"><h2 id="d-title">Agent</h2><span id="d-status"></span></div>
+        <div class="body">
+          <div class="output" id="d-out" aria-label="Recent output"></div>
+          <div class="row">
+            <button class="primary" id="d-whip">Whip</button>
+            <button id="d-calm">Calm</button>
+            <button class="danger" id="d-kill">Incinerate</button>
+            <button id="d-assign">Assign a task</button>
+          </div>
+          <div>
+            <div class="label">Break it, to test the watchdog</div>
+            <div class="row" style="margin-top:6px">
+              <button class="small" data-fault="slow">Slow it down</button>
+              <button class="small" data-fault="drift">Send it off-task</button>
+              <button class="small" data-fault="stall">Freeze it</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="head"><h2>Watchdog limits</h2></div>
+        <div class="body">
+          <div class="slider"><label for="t-silent">Kill after silence of</label><output id="o-silent"></output>
+            <input type="range" id="t-silent" min="5" max="30" step="1" value="9"></div>
+          <div class="slider"><label for="t-rel">Minimum on-task output</label><output id="o-rel"></output>
+            <input type="range" id="t-rel" min="0" max="90" step="5" value="40"></div>
+          <div class="slider"><label for="t-eff">Minimum speed, as share of its budget</label><output id="o-eff"></output>
+            <input type="range" id="t-eff" min="0" max="90" step="5" value="40"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="head">
+      <h2>Event log</h2>
+      <div class="chips" role="group" aria-label="Filter events">
+        <button class="small" data-filter="all" aria-pressed="true">All</button>
+        <button class="small" data-filter="kills" aria-pressed="false">Kills and replacements</button>
+        <button class="small" data-filter="whips" aria-pressed="false">Whips</button>
+      </div>
+    </div>
+    <div class="log" id="log"></div>
+  </section>
+
+  <p class="keys">Keyboard: <kbd>↑</kbd> <kbd>↓</kbd> select · <kbd>W</kbd> whip · <kbd>C</kbd> calm · <kbd>X</kbd> incinerate · <kbd>A</kbd> auto on/off · <kbd>P</kbd> pause</p>
+</div>
+
+<script>
+const VERBS = ["analysing", "drafting", "checking", "refining", "summarising", "testing"];
+const OFF = ["Honestly the best banana bread uses overripe fruit.", "Let me reorganise my desktop icons first.",
+  "Fun fact: octopuses have three hearts.", "Thinking about a new colour scheme.", "Ranking my favourite pizza toppings instead.",
+  "Did you know Venus spins backwards?"];
+const POOL = [
+  ["Check dashboard metrics", ["metric", "dashboard", "chart"], 500],
+  ["Triage the bug backlog", ["bug", "backlog", "priority"], 700],
+  ["Profile the slow query", ["query", "index", "latency"], 600],
+];
+const SEED = [
+  ["Scout", "researcher", [["Survey vector database options", ["vector", "database", "embedding"], 1500], ["Summarise retrieval benchmarks", ["retrieval", "benchmark", "recall"], 1200]], null, 0],
+  ["Forge", "coder", [["Implement the login API endpoint", ["login", "endpoint", "token"], 2200]], null, 0],
+  ["Sloth", "tester", [["Write unit tests for the parser", ["test", "parser", "assert"], 1800]], "slow", 5],
+  ["Drift", "writer", [["Draft the release notes", ["release", "notes", "changelog"], 1800]], "drift", 8],
+  ["Mute", "reviewer", [["Review the payment module diff", ["payment", "review", "refund"], 1800]], "stall", 12],
+  ["Spare", "analyst", [], null, 0],
+];
+const cfg = { rate: 120, whipSecs: 30, maxWhip: 3, stuckAfter: 4, killStuck: 9, warmup: 4, minEff: .4, slowGrace: 6,
+  relInt: 2, relWin: 8, relMin: 4, minRel: .4, strikes: 3, maxRespawns: 3 };
+
+let t, auto, paused = false, sel = 0, kills, done, agents, filter = "all";
+const $ = id => document.getElementById(id);
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const pct = x => Math.round(x * 100) + "%";
+const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const label = a => a.name + "#" + a.gen;
+
+function log(kind, a, msg) {
+  const el = document.createElement("div");
+  el.className = "ev " + kind;
+  el.dataset.kind = kind;
+  for (const [cls, text] of [["num muted", new Date().toLocaleTimeString([], { hour12: false })], ["kind", kind], ["who", a ? label(a) : "-"], ["msg", msg]]) {
+    const s = document.createElement("span"); s.className = cls; s.textContent = text; el.appendChild(s);
+  }
+  applyFilter(el);
+  $("log").prepend(el);
+  while ($("log").children.length > 200) $("log").lastChild.remove();
+}
+function applyFilter(el) {
+  const k = el.dataset.kind;
+  el.hidden = filter === "kills" ? !["KILL", "REPLACE", "GIVEUP"].includes(k) : filter === "whips" ? k !== "WHIP" : false;
+}
+
+function spawn(a) {
+  Object.assign(a, { born: t, lastOut: t, win: [], runLines: 0, strikes: 0, rel: null, slowSince: null, status: "working",
+    age: 0, lineTimer: 0, pending: 0, step: 0, nextRel: t + cfg.relInt });
+  if (a.seedFault) { a.fault = a.seedFault; a.seedFault = null; }
+  else { a.fault = Math.random() < .06 ? rnd(["slow", "drift", "stall"]) : null; a.faultAt = 8; }
+}
+function startTask(a, spec) {
+  a.task = { title: spec[0], kw: spec[1], size: spec[2], progress: 0, checkpoint: "", respawns: 0, started: t };
+  spawn(a);
+  log("SPAWN", a, `started "${a.task.title}"`);
+}
+function allocate() {
+  const act = agents.filter(a => a.task);
+  const total = act.reduce((s, a) => s + 2 ** a.whip, 0);
+  for (const a of agents) { a.share = a.task ? 2 ** a.whip / total : 0; a.rate = cfg.rate * a.share; }
+}
+function throughput(a) {
+  a.win = a.win.filter(w => w[0] >= t - 5);
+  return a.win.reduce((s, w) => s + w[1], 0) / Math.max(1, Math.min(5, t - a.born));
+}
+function whip(a) {
+  if (!a.task) return log("INFO", a, "nothing to whip: no task");
+  a.whip = Math.min(cfg.maxWhip, a.whip + 1); a.whipUntil = t + cfg.whipSecs; allocate();
+  log("WHIP", a, `priority x${2 ** a.whip} for ${cfg.whipSecs}s, now ${pct(a.share)} of the budget (${Math.round(a.rate)} u/s)`);
+}
+function calm(a) { if (a.whip) { a.whip = 0; allocate(); log("INFO", a, "whip removed"); } }
+function incinerate(a, reason, isAuto) {
+  if (!a.task) return log("INFO", a, "nothing to incinerate: no task");
+  kills++; a.kills++;
+  log("KILL", a, `incinerated (${isAuto ? "auto" : "manual"}): ${reason}`);
+  a.gen++; a.whip = 0;
+  if (isAuto && a.task.respawns >= cfg.maxRespawns) {
+    log("GIVEUP", a, `"${a.task.title}" dropped after ${a.task.respawns} replacements`);
+    a.task = null; a.status = "idle"; return allocate();
+  }
+  if (isAuto) a.task.respawns++;
+  spawn(a); allocate();
+  log("REPLACE", a, `fresh ${a.role} spawned, resuming "${a.task.title}" at ${pct(a.task.progress)}` + (a.task.checkpoint ? ` (checkpoint ${a.task.checkpoint})` : ""));
+}
+function verdict(a, silent) {
+  const elapsed = t - a.born;
+  if (silent >= cfg.killStuck) return `stuck: no output for ${Math.round(silent)}s (limit ${cfg.killStuck}s)`;
+  if (a.strikes >= cfg.strikes) return `off-task: only ${pct(a.rel)} of output matches the task (min ${pct(cfg.minRel)})`;
+  if (a.status === "working" && elapsed > cfg.warmup && cfg.minEff > 0) {
+    const eff = a.rate ? a.tput / a.rate : 1;
+    if (eff < cfg.minEff) {
+      a.slowSince ??= t;
+      if (t - a.slowSince >= cfg.slowGrace) return `too slow: ${a.tput.toFixed(1)} u/s is ${pct(eff)} of its ${Math.round(a.rate)} u/s budget (min ${pct(cfg.minEff)})`;
+    } else a.slowSince = null;
+  }
+  return "";
+}
+function tick(dt) {
+  t += dt;
+  for (const a of agents) {
+    if (a.whip && t >= a.whipUntil) { a.whip = 0; log("INFO", a, "whip wore off"); }
+    if (!a.task && a.queue.length) { startTask(a, a.queue[a.qi++ % a.queue.length]); }
+  }
+  allocate();
+  for (const a of agents) {
+    if (!a.task) { a.tput = 0; a.hist.push(0); a.hist.shift(); continue; }
+    a.age += dt;
+    const faulty = a.fault && a.age >= a.faultAt;
+    if (!(faulty && a.fault === "stall")) {
+      const made = a.rate * (faulty && a.fault === "slow" ? .08 : 1) * dt * (.8 + Math.random() * .4);
+      const drifting = faulty && a.fault === "drift";
+      if (!drifting) a.task.progress = Math.min(1, a.task.progress + made / a.task.size);
+      a.pending += made; a.lineTimer += dt;
+      if (a.lineTimer >= .5) {
+        a.lineTimer = 0; a.step++;
+        const text = drifting ? rnd(OFF) : `${rnd(VERBS)} ${rnd(a.task.kw)} (step ${a.step})`;
+        a.lines.push({ text, on: !drifting }); if (a.lines.length > 60) a.lines.shift();
+        a.runLines++; a.win.push([t, a.pending]); a.pending = 0; a.lastOut = t;
+        const cp = Math.floor(a.task.progress * 10) * 10;
+        if (cp >= 10 && cp < 100) a.task.checkpoint = cp + "%";
+      }
+    }
+    a.tput = throughput(a); a.hist.push(a.tput); a.hist.shift();
+    if (a.task.progress >= 1) {
+      log("DONE", a, `finished "${a.task.title}"`);
+      done++; a.task = null; a.status = "idle"; a.whip = 0; continue;
+    }
+    const silent = t - a.lastOut;
+    a.status = silent >= cfg.stuckAfter ? "stuck" : "working";
+    if (t >= a.nextRel && a.runLines >= cfg.relMin) {
+      a.nextRel = t + cfg.relInt;
+      const recent = a.lines.slice(-Math.min(cfg.relWin, a.runLines));
+      a.rel = recent.filter(l => l.on).length / recent.length;
+      a.strikes = cfg.minRel > 0 && a.rel < cfg.minRel ? a.strikes + 1 : 0;
+    }
+    if (auto) { const why = verdict(a, silent); if (why) incinerate(a, why, true); }
+  }
+}
+
+/* ---------- rendering: rows are built once, then only their text changes ---------- */
+function build() {
+  $("rows").textContent = "";
+  agents.forEach((a, i) => {
+    const tr = document.createElement("tr");
+    tr.tabIndex = 0;
+    tr.innerHTML = `<td><div class="name"></div><div class="role"></div></td>
+      <td><span class="pill"></span></td>
+      <td class="task"><div class="t"></div><div class="bar"><i></i></div></td>
+      <td class="num time"></td>
+      <td><div class="speed"><svg class="spark" viewBox="0 0 70 24" aria-hidden="true"><path class="area"/><path class="ln"/><circle class="dot" r="2"/></svg><span class="num sp"></span></div></td>
+      <td class="num share"></td><td class="num rel"></td>
+      <td><div class="acts"><button class="small bw">Whip</button><button class="small danger bx">Incinerate</button></div></td>`;
+    tr.addEventListener("click", () => { sel = i; render(); });
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") { sel = i; render(); } });
+    tr.querySelector(".bw").addEventListener("click", () => { whip(a); });
+    tr.querySelector(".bx").addEventListener("click", () => { incinerate(a, "ordered by operator", false); });
+    a.el = tr; a.q = s => tr.querySelector(s);
+    $("rows").appendChild(tr);
+  });
+}
+function spark(a) {
+  const max = Math.max(30, ...a.hist), n = a.hist.length;
+  const pts = a.hist.map((v, i) => [i * 68 / (n - 1) + 1, 22 - v / max * 19]);
+  const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
+  a.q(".ln").setAttribute("d", line);
+  a.q(".area").setAttribute("d", line + "L69 23L1 23Z");
+  a.q(".dot").setAttribute("cx", pts[n - 1][0]); a.q(".dot").setAttribute("cy", pts[n - 1][1]);
+}
+function render() {
+  agents.forEach((a, i) => {
+    const busy = !!a.task;
+    a.el.setAttribute("aria-selected", i === sel);
+    a.q(".name").textContent = label(a) + (a.kills ? `  (${a.kills} killed)` : "");
+    a.q(".role").textContent = a.role;
+    const pill = a.q(".pill"); pill.className = "pill " + a.status; pill.textContent = a.status;
+    a.q(".t").textContent = busy ? a.task.title : "No task";
+    a.q(".t").title = busy ? a.task.title : "";
+    a.q(".bar i").style.width = busy ? pct(a.task.progress) : "0";
+    a.q(".time").textContent = busy ? clock(t - a.task.started) + "  " + pct(a.task.progress) : "";
+    a.q(".sp").textContent = busy ? a.tput.toFixed(1) : "";
+    spark(a);
+    const sh = a.q(".share");
+    sh.textContent = busy ? pct(a.share) + (a.whip ? ` x${2 ** a.whip}` : "") : "";
+    sh.className = "num share" + (a.whip ? " whipped" : "");
+    const rel = a.q(".rel");
+    rel.textContent = busy && a.rel !== null ? pct(a.rel) : "";
+    rel.className = "num rel " + (a.rel !== null && a.rel < cfg.minRel ? "low" : "fine");
+    a.q(".bw").disabled = a.q(".bx").disabled = !busy;
+  });
+  const running = agents.filter(a => a.task);
+  $("s-run").textContent = `${running.length} / ${agents.length}`;
+  $("s-stuck").textContent = agents.filter(a => a.status === "stuck").length;
+  $("s-kills").textContent = kills;
+  $("s-done").textContent = done;
+  $("s-rate").textContent = Math.round(agents.reduce((s, a) => s + a.tput, 0));
+
+  const a = agents[sel], busy = !!a.task;
+  $("d-title").textContent = `${label(a)}, ${a.role}`;
+  $("d-status").innerHTML = ""; const p = document.createElement("span"); p.className = "pill " + a.status; p.textContent = a.status; $("d-status").appendChild(p);
+  const out = $("d-out"); out.textContent = "";
+  const lines = a.lines.slice(-9);
+  if (!lines.length) { const d = document.createElement("div"); d.className = "muted"; d.textContent = "No output yet."; out.appendChild(d); }
+  for (const l of lines) { const d = document.createElement("div"); d.textContent = l.text; out.appendChild(d); }
+  $("d-whip").disabled = $("d-kill").disabled = !busy;
+  $("d-calm").disabled = !a.whip;
+  $("d-assign").hidden = busy;
+  document.querySelectorAll("[data-fault]").forEach(b => b.disabled = !busy);
+}
+
+function reset() {
+  t = 0; kills = 0; done = 0; auto = true; sel = 0;
+  $("log").textContent = "";
+  agents = SEED.map(([name, role, queue, fault, at]) => ({ name, role, queue, qi: 0, gen: 1, task: null, status: "idle",
+    seedFault: fault, faultAt: at, fault: null, whip: 0, whipUntil: 0, share: 0, rate: 0, tput: 0, rel: null, kills: 0,
+    lines: [], win: [], hist: Array(40).fill(0) }));
+  build(); syncAuto(); tick(0); render();
+}
+function syncAuto() { $("auto").setAttribute("aria-pressed", auto); $("auto").querySelector("b").textContent = auto ? "ON" : "OFF"; }
+function toggleAuto() { auto = !auto; syncAuto(); log("INFO", null, "auto-incinerate turned " + (auto ? "ON" : "OFF")); }
+function togglePause() { paused = !paused; $("pause").textContent = paused ? "Resume" : "Pause"; }
+function act(fn) { fn(agents[sel]); render(); }
+
+$("auto").addEventListener("click", toggleAuto);
+$("pause").addEventListener("click", togglePause);
+$("reset").addEventListener("click", reset);
+$("d-whip").addEventListener("click", () => act(whip));
+$("d-calm").addEventListener("click", () => act(calm));
+$("d-kill").addEventListener("click", () => act(a => incinerate(a, "ordered by operator", false)));
+$("d-assign").addEventListener("click", () => act(a => { startTask(a, rnd(POOL)); allocate(); }));
+document.querySelectorAll("[data-fault]").forEach(b => b.addEventListener("click", () => act(a => {
+  a.fault = b.dataset.fault; a.faultAt = 0;
+  log("INFO", a, { slow: "sabotaged: slowed down", drift: "sabotaged: sent off-task", stall: "sabotaged: frozen" }[a.fault]);
+})));
+document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => {
+  filter = b.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  [...$("log").children].forEach(applyFilter);
+}));
+function bind(id, out, fmt, set) {
+  const el = $(id), show = () => { set(+el.value); $(out).textContent = fmt(+el.value); };
+  el.addEventListener("input", show); show();
+}
+bind("t-silent", "o-silent", v => v + " s", v => cfg.killStuck = v);
+bind("t-rel", "o-rel", v => v ? v + "%" : "off", v => cfg.minRel = v / 100);
+bind("t-eff", "o-eff", v => v ? v + "%" : "off", v => cfg.minEff = v / 100);
+
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "arrowdown") sel = Math.min(agents.length - 1, sel + 1);
+  else if (k === "arrowup") sel = Math.max(0, sel - 1);
+  else if (k === "w") whip(agents[sel]);
+  else if (k === "c") calm(agents[sel]);
+  else if (k === "x") incinerate(agents[sel], "ordered by operator", false);
+  else if (k === "a") toggleAuto();
+  else if (k === "p") togglePause();
+  else return;
+  e.preventDefault(); render();
+});
+
+reset();
+setInterval(() => { if (!paused) { tick(.25); render(); } }, 250);
+</script>
+</body>
+</html>

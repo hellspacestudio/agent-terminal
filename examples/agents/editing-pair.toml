@@ -1,0 +1,10 @@
+# Two agents in one file.
+[[agents]]
+name = "Clipper"
+role = "editing"
+tasks = ["Cut the intro to two seconds"]
+
+[[agents]]
+name = "Echo"
+role = "sfx"
+tasks = ["Make a door-creak sound"]

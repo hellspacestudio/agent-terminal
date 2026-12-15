@@ -1,0 +1,74 @@
+# Watchdog demo: invented sample data and a demo vault, so nothing needs an account.
+#     python -m agentwhip --config agents.watchdog-demo.toml
+# Notes appear in runtime/demo-vault/Viral Research. For real use, copy the
+# [watchdog] block into your agents.toml, set fake = false and fill in vault.
+
+[budget]
+total_rate = 240
+
+[thresholds]
+min_throughput = 2.0
+
+[watchdog]
+fake = true                    # false = read the real sources below
+vault = ""                     # full path to your Obsidian vault folder
+folder = "Viral Research"      # the only folder in the vault the watchdog writes to
+niche = "what-if story shorts"
+interval_minutes = 0.25        # demo speed. Use 60 or more for real sources
+analyser = "auto"              # "claude" (needs sign-in), "simple" (no AI), or "auto"
+
+# --- when to add an agent ---
+spawn_mode = "auto"            # "auto", "propose" (write it down, create nothing), "off"
+min_evidence = 3               # findings that must call for a capability...
+window_days = 14               # ...within this many days
+
+# --- safeguards ---
+max_agents = 6                 # total cap, including the agents below
+max_spawned = 2                # most agents the watchdog may ever create
+spawn_cooldown_minutes = 0.5   # wait between two spawns. Use 60 or more for real
+spawn_adapter = "mock"         # "subprocess" with spawn_command to run real agents
+# spawn_command = 'claude -p "You are the {role}. {task}. {details}"'
+
+# Where trends are read from (ignored while fake = true).
+# A YouTube channel feed needs no key:
+# [[watchdog.sources]]
+# type = "rss"
+# name = "A channel in my niche"
+# url = "https://www.youtube.com/feeds/videos.xml?channel_id=PUT_CHANNEL_ID_HERE"
+#
+# YouTube search needs a YouTube Data API key in the YOUTUBE_API_KEY environment variable:
+# [[watchdog.sources]]
+# type = "youtube_search"
+# query = "roblox dungeon story"
+# days = 7
+
+# The kinds of agent the watchdog may add. It can never create one that is not listed here.
+[[watchdog.capabilities]]
+name = "tiktok"
+keywords = ["tiktok"]
+role = "tiktok specialist"
+purpose = "Adapt each finished video for TikTok: hook, caption, hashtags and posting time."
+
+[[watchdog.capabilities]]
+name = "instagram"
+keywords = ["instagram", "reels"]
+role = "reels specialist"
+purpose = "Adapt each finished video for Instagram Reels."
+
+[[watchdog.capabilities]]
+name = "series"
+keywords = ["part 2", "part 3", "episode"]
+role = "series planner"
+purpose = "Plan multi-part stories so each part ends on a reason to watch the next."
+
+[[agents]]
+name = "Scout"
+role = "research"
+
+[[agents]]
+name = "Cutter"
+role = "editing"
+
+[[agents]]
+name = "Pixel"
+role = "3d and sfx"

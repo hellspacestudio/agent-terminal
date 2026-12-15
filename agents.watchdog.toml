@@ -1,0 +1,94 @@
+# Real watchdog: reads two channels from your niche and writes notes into your Obsidian vault.
+#     python -m agentwhip --config agents.watchdog.toml
+
+[budget]
+total_rate = 240
+
+[thresholds]
+min_throughput = 2.0
+
+[gitkeeper]
+repo = '.'                     # this folder: save points every 30 min when something changed
+savepoint_minutes = 30
+
+[cull]
+mode = "propose"               # culler only suggests; press k in the dashboard to retire, u to undo
+protect = ["Scout", "Cutter", "Pixel"]
+
+[watchdog]
+vault = 'C:\Hellspace'         # your Obsidian vault
+folder = "Viral Research"      # the only folder the watchdog writes to
+niche = "Roblox dungeon stories"
+interval_minutes = 60
+analyser = "auto"              # Claude when signed in (ant auth login), otherwise the simple analyser
+
+spawn_mode = "auto"            # "propose" = only write proposals down; "off" = never
+min_evidence = 3
+window_days = 14
+max_agents = 8
+max_spawned = 3
+spawn_cooldown_minutes = 120
+spawn_adapter = "mock"         # stand-in agents, like the three below. Use "subprocess" + spawn_command for real ones
+
+[[watchdog.sources]]
+type = "rss"
+name = "Noobified"
+url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCQj4VyBT3jOOTFbTbfR_iCA"
+
+[[watchdog.sources]]
+type = "rss"
+name = "Kip Stories"
+url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCJHN9Q6_vpQtEcjjiTpIiLg"
+
+[[watchdog.sources]]
+type = "rss"
+name = "Baseplate"
+url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCwlYeoiJsel60-S2zKrN2lA"
+
+[[watchdog.sources]]
+type = "rss"
+name = "Saxx"
+url = "https://www.youtube.com/feeds/videos.xml?channel_id=UC7ca7JZIWC-CxRSFjXaOREA"
+
+# The two single videos you gave. Without a YouTube API key only their titles can be read.
+[[watchdog.sources]]
+type = "youtube_videos"
+videos = ["https://www.youtube.com/shorts/jm6TL11tIT8", "https://youtu.be/0HLFTxStXYg"]
+
+# Video analyst: which style note each source belongs to (links the video notes to it)
+[watchdog.styles]
+Noobified = "Noobified - world rule stories"
+"Kip Stories" = "Kip Stories - in this town stories"
+Baseplate = "Baseplate - First Face"
+Saxx = "Saxx - in this world and in this town compilation"
+
+# The kinds of agent the watchdog may add. It can never create one that is not listed here.
+[[watchdog.capabilities]]
+name = "tiktok"
+keywords = ["tiktok"]
+role = "tiktok specialist"
+purpose = "Adapt each finished video for TikTok: hook, caption, hashtags and posting time."
+
+[[watchdog.capabilities]]
+name = "instagram"
+keywords = ["instagram", "reels"]
+role = "reels specialist"
+purpose = "Adapt each finished video for Instagram Reels."
+
+[[watchdog.capabilities]]
+name = "series"
+keywords = ["part 2", "part 3", "part 4", "episode", "ep."]
+role = "series planner"
+purpose = "Plan multi-part stories so each part ends on a reason to watch the next."
+
+[[agents]]
+name = "Scout"
+role = "research"
+
+[[agents]]
+name = "Cutter"
+role = "editing"
+
+[[agents]]
+name = "Pixel"
+role = "3d and sfx"
