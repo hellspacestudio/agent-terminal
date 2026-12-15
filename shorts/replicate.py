@@ -122,6 +122,15 @@ def research(item: dict) -> str:
 
 
 # ---------------------------------------------------------------- 2. write
+def _swarm_brief() -> str:
+    """What the revenue swarm learned from the owner's posted videos (shared by every writing agent)."""
+    try:
+        from agentwhip.swarm import knowledge
+        return knowledge.brief()
+    except Exception as exc:   # noqa: BLE001  a missing knowledge base must not stop the writer
+        return f"(not available: {exc})"
+
+
 def build_prompt(item: dict, found: str, owner_notes: str) -> str:
     vault = links.VAULT
     styles = "\n\n".join(f"### {p.stem}\n{redo.read(p, 2500)}" for p in sorted((vault / "Styles").glob("*.md")))
@@ -140,6 +149,9 @@ THE OWNER'S OWN NOTES ON THIS LINK (follow them):
 
 WHAT PERFORMS BEST ON THE OWNER'S CHANNEL:
 {redo.read(vault / 'Performance' / 'What performs best.md', 4000)}
+
+WHAT EARNS ON THE OWNER'S OWN CHANNEL (the revenue swarm's shared knowledge; double down on it):
+{_swarm_brief()}
 
 THE OWNER'S STYLE NOTES:
 {styles or '(none yet)'}

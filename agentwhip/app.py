@@ -16,6 +16,7 @@ EVENT_STYLE = {
     "REVIEW": "bold green",
     "CREDIT": "bold yellow",
     "AUDIT": "bold magenta",
+    "SWARM": "bold green",
 }
 COLUMNS = [
     ("agent", "Agent", 12), ("role", "Role", 11), ("status", "Status", 8),

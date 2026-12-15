@@ -46,6 +46,15 @@ def cast() -> str:
     return "\n".join(rows) or "(none added yet)"
 
 
+def _swarm_brief() -> str:
+    """What the revenue swarm learned from the owner's posted videos (shared by every writing agent)."""
+    try:
+        from agentwhip.swarm import knowledge
+        return knowledge.brief()
+    except Exception as exc:   # noqa: BLE001  a missing knowledge base must not stop the writer
+        return f"(not available: {exc})"
+
+
 def build_prompt(s: dict, n: int) -> str:
     vault = redo.VAULT
     styles = "\n\n".join(f"### {p.stem}\n{redo.read(p, 2000)}" for p in sorted((vault / "Styles").glob("*.md")))
@@ -66,6 +75,9 @@ THE OWNER'S CHARACTERS (3D models in the project; use their roles when the bible
 
 THE OWNER'S STYLE NOTES:
 {styles or '(none)'}
+
+WHAT EARNS ON THE OWNER'S OWN CHANNEL (the revenue swarm's shared knowledge; double down on it):
+{_swarm_brief()}
 
 WHAT THE VIDEO PIPELINE CAN SHOW
 The renderer has a fixed set of shots. Tell the episode with these, picking the one that shows each line best (shots can repeat):

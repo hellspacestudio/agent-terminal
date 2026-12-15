@@ -146,6 +146,15 @@ def feedback(review: dict) -> str:
     return "\n".join(lines) or "- (no comments typed; the owner only pressed No, so the whole video did not work for them)"
 
 
+def _swarm_brief() -> str:
+    """What the revenue swarm learned from the owner's posted videos (shared by every writing agent)."""
+    try:
+        from agentwhip.swarm import knowledge
+        return knowledge.brief()
+    except Exception as exc:   # noqa: BLE001  a missing knowledge base must not stop the writer
+        return f"(not available: {exc})"
+
+
 def build_prompt(folder: Path, vault: Path, review: dict, story: dict) -> str:
     styles = "\n\n".join(f"### {p.stem}\n{read(p, 2500)}" for p in sorted((vault / "Styles").glob("*.md")))
     return f"""You are the Writer agent of a small YouTube Shorts / TikTok studio making blocky low-poly dungeon horror Shorts with "dungeon rule" stories. The owner did NOT approve the last version of this Short. Write a new version.
@@ -158,6 +167,9 @@ EVERY EARLIER VERSION (all not approved; do not repeat them):
 
 WHAT PERFORMS BEST (from the owner's research vault):
 {read(vault / 'Performance' / 'What performs best.md', 5000)}
+
+WHAT EARNS ON THE OWNER'S OWN CHANNEL (the revenue swarm's shared knowledge; double down on it):
+{_swarm_brief()}
 
 STYLE NOTES FROM THE VAULT:
 {styles}

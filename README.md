@@ -556,3 +556,22 @@ From the command line: `python -m agentwhip.platforms status`.
   (`python -m agentwhip.revenue save <file>`; Claude fetches it through the Metricool connector). No TikTok revenue.
 
 The Writer's jobs use the `claude` command: sign it in once (`claude`, then `/login`) or they fail with that reason.
+
+## Revenue swarm (`agentwhip/swarm`, settings in `swarm.toml`)
+
+Learns from your own posted videos and feeds what wins back into every writer. It runs on the dashboard
+(SWARM lines in the event log) whenever new numbers arrive, and every `cycle_hours`.
+
+- **Collector** (`data.py`): YouTube and TikTok numbers from Metricool (`runtime/performance.json`), each joined to
+  the Short it came from (title or YouTube id) and described as features: hook, title, length, shots, publish time.
+- **Ranker** (`rank.py`): views, watch time and full-watch rate until 3+ videos have revenue; then revenue and revenue
+  per 1,000 views. Videos under 100 views are left out. The top third are the winners.
+- **Analyst** (`patterns.py`): what the winners share that the others don't, with the evidence.
+- **Keeper** (`knowledge.py`): the shared knowledge base, `runtime/knowledge.json` and the vault note
+  `Viral Research/Performance/My winners.md`. Rules found again get stronger; rules that stop winning fade and retire.
+  Redo, link replication and miniseries episodes all put this brief in their prompt.
+- **Strategist** (`strategist.py`): once there are 2+ winners, writes and renders `new_shorts_per_day` new Shorts
+  built on them (`shorts/swarm_short.py`); they wait on the review page for your Yes like every other Short.
+
+Numbers arrive daily from the scheduled task "Revenue swarm: daily Metricool numbers" (07:00), which runs
+`python -m agentwhip.swarm save runtime/metricool-latest.json`. Also: `python -m agentwhip.swarm cycle | brief | status`.

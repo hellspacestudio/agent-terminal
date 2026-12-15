@@ -88,6 +88,9 @@ def main() -> int:
         keeper = KeeperHook(manager, config.gitkeeper)
     from .auditor import AuditorAgent      # the Auditor: paces YouTube requests, watches stalls and repeat failures
     AuditorAgent(manager)                 # (before the inbox, so it can hold a job before the inbox takes it)
+    from .swarm.agent import attach as swarm_on   # the revenue swarm: learns from your posted videos' numbers
+    from .series import _send as send_job
+    swarm_on(manager, send_job)
     if not args.no_inbox:                 # job inbox: commands and video jobs sent with  python -m agentwhip.send
         from .inbox import Inbox
         Inbox(manager)

@@ -1,0 +1,16 @@
+# The revenue swarm (agentwhip/swarm). Numbers come from Metricool through the daily scheduled task.
+
+[rank]
+min_views = 100              # a video needs this many views before it counts (luck isn't a pattern)
+revenue_min_videos = 3       # switch from views/watch time to revenue once this many videos have revenue
+top_fraction = 0.34          # the top third are the "winners"
+
+[knowledge]
+learn_rate = 0.4             # how fast a rule's strength follows new evidence (0-1)
+retire_below = 0.2           # a rule this weak after 2+ cycles is retired (dropped from the brief)
+min_top_videos = 2           # a pattern needs at least this many winners showing it
+
+[strategist]
+new_shorts_per_day = 1       # full Shorts (written + rendered) per day, built on the winners; 0 = off
+min_winners = 2              # don't start new Shorts until this many winners exist
+cycle_hours = 6              # also re-run the cycle this often even without new numbers
