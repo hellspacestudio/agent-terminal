@@ -330,3 +330,23 @@ Prints the event log for 60 simulated seconds and exits.
 | `agentwhip/app.py` | the screen |
 | `agentwhip/gitkeeper.py` | save points, rollback, archive, through the Git MCP server |
 | `agentwhip/culler.py` | finds and retires redundant agents |
+
+## YouTube skills (third party)
+
+Eleven Claude Code skills from [youtube-agent-skill](https://github.com/jakeschincariol/youtube-agent-skill)
+by Jake Schincariol, MIT licence (`third_party/youtube-agent-skill/LICENSE`). They live in
+`.claude/skills/`, so Claude Code opened in this folder can use `/yt-script`, `/yt-package`,
+`/yt-retention`, `/yt-viral`, `/yt-shorts` and the rest. None of them publishes anything.
+
+Fill in `third_party/youtube-agent-skill/templates/voice.md` and copy it to
+`%USERPROFILE%\.claude\youtube\voice.md`: every skill reads it.
+
+The six Python tools run on their own, for example:
+
+```powershell
+python .claude\skills\yt-script\hookscore.py --hook "your first line"
+python .claude\skills\yt-package\title.py --title "your title" --thumb "THUMB TEXT"
+```
+
+`hookscore.py` is tuned for talking-head and how-to hooks (numbers, "you", stakes). Story-style
+Shorts hooks score low on it by design, so read its score as a hint, not a verdict.
