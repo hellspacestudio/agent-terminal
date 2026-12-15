@@ -143,7 +143,7 @@ footer{padding:24px max(5vw,16px);color:var(--dim);font-size:14px;border-top:1px
   <p>Everything runs through <b>agentwhip</b>, the terminal dashboard in the <code>agent-terminal</code> project. Jobs, renders, dry runs and reviews all show up there, where agents can be watched, whipped (more priority) or incinerated (stopped and replaced).</p>
   <ol class="steps">
     <li><b>Monday 9:00:</b> a scheduled Claude task reads your Obsidian research notes and last week's results, then writes 3 new stories with checked hooks and titles.</li>
-    <li>Narration is recorded with the free Windows voice; the Producer agent renders each video in Blender.</li>
+    <li>Narration is ElevenLabs (or the free Windows voice); the Producer builds the set in Blender, the Animator brings the characters to life, and the Producer renders the video. Sounds come from a shared library made with 3D AI Studio.</li>
     <li>The videos appear on the review page for your yes or no, and your change requests.</li>
     <li>Approved videos are hosted for free (vidIQ upload, 0 credits) and scheduled in Metricool for Wednesday to Friday.</li>
     <li>The Git keeper saves a restore point; the Trend watchdog keeps reading channels in your niche every hour.</li>
@@ -221,7 +221,8 @@ const SCHED = [
 document.getElementById("sched").innerHTML = SCHED.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
 
 const AGENTS = [
-  ["Producer", "Records narration and renders the Shorts in Blender. Shows progress per frame."],
+  ["Producer", "Builds the dungeon set, cameras and sound in Blender, then cuts and renders the Short with captions. Shows progress per frame; a stopped render carries on from its last saved frame."],
+  ["Animator", "Rigs every character and animates them so they look alive (walking, breathing, looking around, gestures) and switches their 2D faces to match each mood. Checks its own work before the render starts."],
   ["Runner", "Runs every command sent to the dashboard, including the ones Claude runs for you, and streams the output back."],
   ["Writer", "When you press No: re-watches the reference videos (transcripts in your vault), rewrites the Short with your feedback and sends it back through the whole pipeline."],
   ["DryRun", "Simulates a job without running it: lists each step in order and flags anything risky or likely to fail."],
@@ -302,6 +303,7 @@ const HISTORY = [
   "DryRun agent and four rounds of testing with edge cases.",
   "Review page with video player, chat and yes/no approval.",
   "No starts a full redo: Writer agent, reference transcripts in the vault, new render, back for approval.",
+  "Animator agent: rigged characters, natural motion, 2D faces per mood; new set, cameras, captions and a sound library.",
 ];
 document.getElementById("history").innerHTML = HISTORY.map(t => `<li>${esc(t)}</li>`).join("");
 }

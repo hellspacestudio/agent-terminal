@@ -389,7 +389,9 @@ the middle stage to the **Animator** agent (role `animation`):
    `animation_report.json`: every character on screen must move, blink in any shot over
    3 seconds, and show the face its mood asks for. If not, the render does not start.
 4. **Render** (`shorts/render.py`, Producer). Cuts the shots together, draws sharp
-   word-by-word captions (key words in yellow) and writes `short.mp4`.
+   word-by-word captions (key words in yellow) and writes `short.mp4`. Every frame is saved
+   in `frames/` first, so a render that gets stopped carries on from the last saved frame when
+   it is sent again; the frames are deleted once the MP4 is made.
    `--stills` renders one picture per shot instead, for a quick check.
 
 A story is `videos/<name>/story.json`: 8-12 lines, each picking a shot and a mood:
