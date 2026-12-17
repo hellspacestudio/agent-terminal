@@ -58,10 +58,60 @@ def slug(text: str) -> str:
 
 # ---------------------------------------------------------------- sources
 
+_NET_OK: dict[str, float] = {}
+
+
+def wait_for_network(host: str, limit: float = 90.0, step: float = 3.0) -> bool:
+    """Right after the PC wakes from sleep the network adapter needs a few seconds before DNS works,
+    and the scheduled scan used to fire in that gap (getaddrinfo failed). Wait until the host resolves,
+    up to `limit` seconds. A success is remembered for 5 minutes so normal scans pay nothing."""
+    import socket
+    if not host or time.time() - _NET_OK.get(host, 0) < 300:
+        return True
+    end = time.time() + limit
+    while True:
+        try:
+            socket.getaddrinfo(host, 443)
+            _NET_OK[host] = time.time()
+            return True
+        except OSError:
+            if time.time() >= end:
+                return False
+            time.sleep(step)
+
+
+def served_certificate(host: str) -> str:
+    """Diagnosis only, after a verified request failed: which certificate did that host actually serve,
+    and from which IP? Nothing from this connection is used except the certificate's names."""
+    import socket
+    import ssl
+    try:
+        ip = socket.getaddrinfo(host, 443)[0][4][0]
+        ctx = ssl.create_default_context()
+        ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+        with ctx.wrap_socket(socket.create_connection((ip, 443), timeout=10), server_hostname=host) as s:
+            der = s.getpeercert(True)
+        try:
+            from cryptography import x509
+            c = x509.load_der_x509_certificate(der)
+            return f"{ip} served subject '{c.subject.rfc4514_string()}' issuer '{c.issuer.rfc4514_string()}'"
+        except ImportError:
+            return f"{ip} served a {len(der)}-byte certificate"
+    except Exception as exc:                                   # diagnosis must never hide the real error
+        return f"could not read the served certificate ({type(exc).__name__}: {exc})"
+
+
 def _fetch(url: str, headers: dict | None = None) -> bytes:
+    host = urllib.parse.urlsplit(url).hostname or ""
+    wait_for_network(host)
     req = urllib.request.Request(url, headers={"User-Agent": "agentwhip-watchdog", **(headers or {})})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        return resp.read()
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.read()
+    except urllib.error.URLError as exc:
+        if "CERTIFICATE_VERIFY_FAILED" in str(exc):           # verification stays on; just record who answered
+            raise urllib.error.URLError(f"{exc.reason} [{served_certificate(host)}]") from exc
+        raise
 
 
 def _get(url: str, headers: dict | None = None) -> bytes:

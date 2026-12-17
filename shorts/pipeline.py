@@ -60,7 +60,7 @@ def main() -> None:
     story = folder / "story.json"
     voiced = (folder / "voice").is_dir() and any((folder / "voice").glob("line*.mp3"))
     if story.exists() and not voiced and not (folder / "line1.wav").exists():
-        run([sys.executable, "-I", HERE / "voice.py", folder, story])     # free Windows voice fallback
+        run([sys.executable, "-I", HERE / "voice.py", folder, story])     # free local voice (Kokoro, Windows voice as fallback)
     print("@@progress 0.05", flush=True)
     run([BLENDER, "-b", "--python-exit-code", "1", "-P", HERE / "build_scene.py", "--", folder])
     FRAMES[0] = json.loads((folder / "timing.json").read_text(encoding="utf-8"))["frame_end"]

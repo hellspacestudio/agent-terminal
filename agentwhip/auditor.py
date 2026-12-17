@@ -235,6 +235,16 @@ def _outcome(lane: str, kind: str, what: str, err: str = "") -> None:
         save(s)
 
 
+def _short(exc: BaseException) -> str:
+    """First 120 characters, plus any trailing [diagnosis] (e.g. which certificate a host served)."""
+    text = str(exc)
+    head = text[:120]
+    i = text.rfind(" [")
+    if i > 120 and text.rstrip(">").endswith("]"):
+        head += " …" + text[i:]
+    return head
+
+
 def call(lane: str, fn, *args, what: str = "request", units: int = 1, say=print, **kw):
     """Run one YouTube request through the gate. Retries only transient errors; a block pauses the lane
     and raises Blocked; a paused or full lane raises Paused. Other errors are returned to the caller."""
@@ -260,7 +270,7 @@ def call(lane: str, fn, *args, what: str = "request", units: int = 1, say=print,
                 pause = cfg["recovery"]["retry_base_seconds"] * 2 ** attempt * random.uniform(1, 1.5)
                 with locked():
                     s = load()
-                    note(s, "RETRY", f"{what}: {type(exc).__name__}: {str(exc)[:120]}. Try {attempt + 2} of {tries + 1} in {pause:.0f} s")
+                    note(s, "RETRY", f"{what}: {type(exc).__name__}: {_short(exc)}. Try {attempt + 2} of {tries + 1} in {pause:.0f} s")
                     save(s)
                 if say:
                     say(f"[auditor] {what}: {type(exc).__name__}; retry {attempt + 2}/{tries + 1} in {pause:.0f} s")

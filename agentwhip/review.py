@@ -20,7 +20,9 @@ Safety: listens only on this computer, and every request carries a token written
 from __future__ import annotations
 
 import json
+import os
 import queue
+import subprocess
 import sys
 import re
 import secrets
@@ -83,6 +85,36 @@ def open_requests(data: dict) -> list[str]:
 def is_approved(folder: Path) -> bool:
     """The upload gate: only a video you said Yes to may be uploaded."""
     return load_review(folder)["status"] == "approved"
+
+
+TAILSCALE = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Tailscale" / "tailscale.exe"
+_hosts_cache: tuple[float, frozenset] = (0.0, frozenset())
+
+
+def tailscale_name() -> str:
+    """This PC's own Tailscale MagicDNS name (e.g. hellspace-pc.tail1234.ts.net), or '' when Tailscale
+    is not installed or not signed in."""
+    exe = TAILSCALE if TAILSCALE.exists() else "tailscale"
+    try:
+        r = subprocess.run([str(exe), "status", "--json", "--peers=false"], capture_output=True, text=True, timeout=5,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        name = (json.loads(r.stdout or "{}").get("Self") or {}).get("DNSName", "").rstrip(".").lower()
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return ""
+    return name if name.endswith(".ts.net") else ""
+
+
+def allowed_hosts() -> frozenset:
+    """The page still listens on 127.0.0.1 only. Besides 127.0.0.1/localhost it answers to exactly one more
+    name: this PC's own Tailscale name, which is what `tailscale serve` passes on when the phone (signed in
+    to the same tailnet) opens https://<name>. Any other Host is refused, as before (DNS-rebinding guard)."""
+    global _hosts_cache
+    if time.time() - _hosts_cache[0] > 60:
+        names = {"127.0.0.1", "localhost"}
+        if ts := tailscale_name():
+            names.add(ts)
+        _hosts_cache = (time.time(), frozenset(names))
+    return _hosts_cache[1]
 
 
 class ReviewPage:
@@ -216,7 +248,7 @@ class ReviewPage:
                 self._send(code, json.dumps(data, ensure_ascii=False).encode(), "application/json")
 
             def _local(self) -> bool:
-                return (self.headers.get("Host") or "").rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
+                return (self.headers.get("Host") or "").rsplit(":", 1)[0].lower() in allowed_hosts()
 
             def _token_ok(self, given: str) -> bool:
                 return self._local() and secrets.compare_digest(given or "", page.token)

@@ -10,6 +10,10 @@ When the video has no captions, Agent Reach (agent-reach.exe, installed with uv)
 is asked once for the same video's subtitles as a second source. Each video is fetched by one
 source at most once per run, and the note records which source gave the words. No vidIQ.
 
+When neither source has words, the video's audio is downloaded with yt-dlp and transcribed on this
+PC with faster-whisper (GPU, int8_float16, model "small"; REF_WHISPER_MODEL=medium for more
+accuracy). Videos longer than --whisper-max-minutes (30) are skipped; --no-whisper turns it off.
+
 Every request goes through the Auditor (agentwhip/auditor.py): paced under its hourly cap, and on
 any block (429, 403, CAPTCHA, IpBlocked, RATE_LIMITED) the whole public lane pauses and this run
 stops; a block is never routed around through the other source.
@@ -73,6 +77,65 @@ def reach_subtitles(vid: str) -> tuple[str | None, str]:
         return None, "agent-reach returned no words"
     sentences = re.split(r"(?<=[.!?])\s+", text)
     return "\n".join(sentences), ""
+
+
+WHISPER_MODEL = os.environ.get("REF_WHISPER_MODEL", "small")   # small or medium both fit the 3060 Ti's 8 GB
+_whisper = None
+
+
+def _cuda_dlls() -> None:
+    """faster-whisper's GPU path needs cuBLAS and cuDNN; pip ships them as nvidia-* wheels whose
+    DLL folders Windows does not search on its own."""
+    try:
+        import nvidia
+    except ImportError:
+        return
+    for base in getattr(nvidia, "__path__", []):
+        for sub in ("cublas", "cudnn", "cuda_runtime"):
+            d = Path(base) / sub / "bin"
+            if d.is_dir():
+                os.add_dll_directory(str(d))
+                os.environ["PATH"] = str(d) + os.pathsep + os.environ.get("PATH", "")
+
+
+def _load_whisper():
+    global _whisper
+    if _whisper is None:
+        from faster_whisper import WhisperModel
+        _cuda_dlls()
+        try:
+            _whisper = (WhisperModel(WHISPER_MODEL, device="cuda", compute_type="int8_float16"), "GPU")
+        except Exception:                                  # no CUDA libraries: slower, still free
+            _whisper = (WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8"), "CPU")
+    return _whisper
+
+
+def whisper_transcript(vid: str, max_minutes: float) -> tuple[str | None, str]:
+    """Last, local source for a video with no captions: yt-dlp downloads the audio, faster-whisper
+    transcribes it on this PC. (markdown or None, why not). Free; nothing leaves the PC but the download."""
+    try:
+        import yt_dlp
+        from faster_whisper import WhisperModel  # noqa: F401  (fail early with a clear reason)
+    except ImportError as exc:
+        return None, f"whisper fallback not installed ({exc.name})"
+    import tempfile
+    url = f"https://www.youtube.com/watch?v={vid}"
+    with tempfile.TemporaryDirectory(prefix="refaudio-") as tmp:
+        opts = {"quiet": True, "no_warnings": True, "format": "bestaudio/best", "noplaylist": True,
+                "outtmpl": str(Path(tmp) / "%(id)s.%(ext)s"),
+                "match_filter": yt_dlp.utils.match_filter_func(f"duration <= {int(max_minutes * 60)}")}
+        with yt_dlp.YoutubeDL(opts) as y:
+            info = y.extract_info(url, download=True)
+        files = list(Path(tmp).glob(f"{vid}.*"))
+        if not files:
+            return None, f"longer than {max_minutes:.0f} min, not transcribed (raise --whisper-max-minutes)"
+        model, where = _load_whisper()
+        segments, lang = model.transcribe(str(files[0]), vad_filter=True, beam_size=5)
+        body = as_markdown(list(segments))
+    if not body.strip():
+        return None, "whisper heard no speech"
+    return f"Transcribed {datetime.now():%Y-%m-%d} on this PC by faster-whisper ({WHISPER_MODEL}, {where}, " \
+           f"language {lang.language}); the video has no captions.\n\n{body}", ""
 ID = re.compile(r"(?:youtube\.com/(?:watch\?v=|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})")
 
 
@@ -117,6 +180,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--vault", default=str(VAULT))
     ap.add_argument("--limit", type=int, default=40, help="fetch at most this many new transcripts per run")
+    ap.add_argument("--whisper-max-minutes", type=float, default=30,
+                    help="captionless videos up to this long are transcribed locally with faster-whisper")
+    ap.add_argument("--no-whisper", action="store_true", help="skip the local faster-whisper fallback")
     a = ap.parse_args()
     notes = Path(a.vault) / "Videos"
     if not notes.is_dir():
@@ -132,7 +198,7 @@ def main() -> int:
             raise RuntimeError(why)
         return words, why
 
-    have = fetched = missing = skipped = by_reach = 0
+    have = fetched = missing = skipped = by_reach = by_whisper = 0
     stop = ""
     for note in sorted(notes.glob("*.md"), key=lambda p: p.stat().st_mtime, reverse=True):
         text = note.read_text(encoding="utf-8")
@@ -163,19 +229,33 @@ def main() -> int:
                     first_fail += f"; Agent Reach: {why[:80]}"
             except (auditor.Blocked, auditor.Paused) as exc:
                 stop = f"Auditor stopped this run: {exc}"
+        if not body and not stop and not a.no_whisper:   # still nothing: transcribe the audio here, for free
+            try:
+                words, why = auditor.call("public", whisper_transcript, vid, a.whisper_max_minutes,
+                                          what=f"audio for whisper {vid}")
+                if words:
+                    body = words
+                    by_whisper += 1
+                else:
+                    first_fail += f"; whisper: {why[:80]}"
+            except (auditor.Blocked, auditor.Paused) as exc:
+                stop = f"Auditor stopped this run: {exc}"
+            except Exception as exc:
+                first_fail += f"; whisper: {type(exc).__name__}: {str(exc)[:80]}"
         if stop:
             print(stop)
             continue
         if body:
             fetched += 1
-            print(f"watched   {note.stem[:70]}" + (" (Agent Reach)" if "Agent Reach" in body[:60] else ""))
+            print(f"watched   {note.stem[:70]}" + (" (Agent Reach)" if "Agent Reach" in body[:60] else "")
+                  + (" (faster-whisper)" if body.startswith("Transcribed") else ""))
         else:
             body = f"Not available ({first_fail}), checked {date.today()}."
             missing += 1
             print(f"no words  {note.stem[:70]}: {first_fail}")
         note.write_text(without_transcript(text).rstrip() + f"\n\n{HEADING}\n\n{body}\n", encoding="utf-8")
 
-    print(f"references: {fetched} watched now ({by_reach} by Agent Reach), {have} already watched, "
+    print(f"references: {fetched} watched now ({by_reach} by Agent Reach, {by_whisper} by faster-whisper), {have} already watched, "
           f"{missing} without captions, {skipped} not on YouTube" + (f". {stop}" if stop else "")
 )
     return 0
