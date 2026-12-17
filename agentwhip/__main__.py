@@ -93,7 +93,7 @@ def main() -> int:
     swarm_on(manager, send_job)
     if not args.no_inbox:                 # job inbox: commands and video jobs sent with  python -m agentwhip.send
         from .inbox import Inbox
-        Inbox(manager)
+        Inbox(manager, culler=culler, config_name=path.name)
     review = None
     if not args.no_review and (not args.headless or args.drop):   # review page: watch, comment on, approve the Shorts
         from .review import ReviewPage
