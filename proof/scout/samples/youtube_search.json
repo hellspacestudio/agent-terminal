@@ -1,0 +1,99 @@
+{
+ "schema_version": 1,
+ "ok": true,
+ "channel": "youtube",
+ "action": "search",
+ "backend": "yt-dlp",
+ "items": [
+  {
+   "title": "The Downfall of Dungeon Quest",
+   "url": "https://www.youtube.com/watch?v=lvSSemhix8k",
+   "author": "ThatRobloxNoob",
+   "published_at": null,
+   "text": "Dungeon Quest has suffered one of the worst downfall's imaginable, with the game being completely killed off by repetitive ...",
+   "raw": {
+    "id": "lvSSemhix8k",
+    "duration": 1285,
+    "view_count": 946284,
+    "like_count": null,
+    "channel_id": "UCKL1PQmJZCFjLVZJSo_bs2Q",
+    "tags": null,
+    "categories": null
+   }
+  },
+  {
+   "title": "Dungeon Brawl || Adventure Story",
+   "url": "https://www.youtube.com/watch?v=OxbsXH8npHA",
+   "author": "SteveEmeraldClaw",
+   "published_at": null,
+   "text": "Me and my four friends went into the dungeon, we did endless mode. It was down to me and my friend and I survived to 81.",
+   "raw": {
+    "id": "OxbsXH8npHA",
+    "duration": 507,
+    "view_count": 367,
+    "like_count": null,
+    "channel_id": "UCcQb-3xS5g3f-PB8PUMjG1g",
+    "tags": null,
+    "categories": null
+   }
+  },
+  {
+   "title": "Roblox Dungeon Quest Movie \"The Curse\"",
+   "url": "https://www.youtube.com/watch?v=iRja8V3yjjQ",
+   "author": "SnowRBX",
+   "published_at": null,
+   "text": "DUNGEON QUEST NOOB TO GODLY ALL CUTSCENE| Roblox Dungeon Quest ANIMATION CREDIT: ...",
+   "raw": {
+    "id": "iRja8V3yjjQ",
+    "duration": 7078,
+    "view_count": 632770,
+    "like_count": null,
+    "channel_id": "UCLpltMWJOwEvKeYjTUX19fQ",
+    "tags": null,
+    "categories": null
+   }
+  },
+  {
+   "title": "The Story of Dungeon Quest",
+   "url": "https://www.youtube.com/watch?v=ElptDFEr6bY",
+   "author": "ThatRobloxNoob",
+   "published_at": null,
+   "text": "Over the last five years Dungeon Quest has changed so much, so what better time then now to go over the events to how such a ...",
+   "raw": {
+    "id": "ElptDFEr6bY",
+    "duration": 481,
+    "view_count": 18980,
+    "like_count": null,
+    "channel_id": "UCKL1PQmJZCFjLVZJSo_bs2Q",
+    "tags": null,
+    "categories": null
+   }
+  },
+  {
+   "title": "ESCAPE the DUNGEON Obby in Roblox! We Found a GIANT DRAGON! 😱",
+   "url": "https://www.youtube.com/watch?v=hwUjE71i3x0",
+   "author": "Kin Tin Plays - Roblox and More",
+   "published_at": null,
+   "text": "In this video, the Kin Tin Krew play Escape The Dungeon Obby in Roblox! Kin Tin and Kyle find themselves trapped in a dungeon ...",
+   "raw": {
+    "id": "hwUjE71i3x0",
+    "duration": 725,
+    "view_count": 2127732,
+    "like_count": null,
+    "channel_id": "UCQEjUMa3F-Em5o_JLx4PFqg",
+    "tags": null,
+    "categories": null
+   }
+  }
+ ],
+ "meta": {
+  "elapsed_ms": 2860,
+  "attempts": [
+   {
+    "backend": "yt-dlp",
+    "result": "ok"
+   }
+  ]
+ },
+ "error": null
+}

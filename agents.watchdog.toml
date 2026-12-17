@@ -112,6 +112,33 @@ keywords = ["part 2", "part 3", "part 4", "episode", "ep."]
 role = "series planner"
 purpose = "Plan multi-part stories so each part ends on a reason to watch the next."
 
+# Outlier scout: one run of  python -m agentwhip.scout --config agents.watchdog.toml
+# finds videos that beat their OWN channel's median views and saves one raw-data note each in
+# <vault>/Viral Research/Outliers, with a run log in Log/Scout <date>.md. Not scheduled: run it by hand.
+[scout]
+queries = [                    # edit freely; each costs one public-lane request a run
+  "roblox dungeon story",
+  "roblox in this town story",
+  "roblox in this world story",
+  "roblox world rules story",
+]
+search_limit = 8               # hits per query
+min_ratio = 3.0                # keep when views / channel median >= this
+channel_sample = 15            # recent uploads to take the median from (a channel's feed holds 15 at most)
+min_channel_sample = 5         # fewer other uploads than this: no fair median, skipped
+young_days = 7                 # young rule: a video at most this many days old...
+young_min_ratio = 1.5          # ...is kept at this ratio, as it is still gaining views (the note records rule: young)
+max_new_per_run = 10
+max_channels_per_run = 10      # channel feeds read per run (one request each)
+max_requests = 30              # hard cap per run; the Auditor's 40 an hour is shared with the watchdog
+recheck_days = 7               # a video checked below the ratio is not checked again for this long
+subtitles = true
+subtitle_lang = "en"           # one language: several make yt-dlp fetch several caption tracks
+max_subtitles_per_run = 3
+subtitle_seconds = 30
+hypothesis = true              # "Why it worked" line by the claude CLI when it is signed in (free on your plan)
+model = "claude-opus-5-5"      # passed to every claude call as --model
+
 [[agents]]
 name = "Scout"
 role = "research"
