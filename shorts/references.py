@@ -110,6 +110,20 @@ def _load_whisper():
     return _whisper
 
 
+def _audio16k(path: Path):
+    """Decode to 16 kHz mono float32 ourselves: faster-whisper 1.2's own decoder passes an argument
+    (metadata_errors) that PyAV 17 removed, so handing it a file fails with a TypeError."""
+    import av
+    import numpy as np
+    out = []
+    with av.open(str(path)) as box:
+        rs = av.AudioResampler(format="s16", layout="mono", rate=16000)
+        for frame in box.decode(audio=0):
+            out += [f.to_ndarray().reshape(-1) for f in rs.resample(frame)]
+        out += [f.to_ndarray().reshape(-1) for f in rs.resample(None)]
+    return (np.concatenate(out).astype(np.float32) / 32768.0) if out else np.zeros(0, np.float32)
+
+
 def whisper_transcript(vid: str, max_minutes: float) -> tuple[str | None, str]:
     """Last, local source for a video with no captions: yt-dlp downloads the audio, faster-whisper
     transcribes it on this PC. (markdown or None, why not). Free; nothing leaves the PC but the download."""
@@ -121,7 +135,7 @@ def whisper_transcript(vid: str, max_minutes: float) -> tuple[str | None, str]:
     import tempfile
     url = f"https://www.youtube.com/watch?v={vid}"
     with tempfile.TemporaryDirectory(prefix="refaudio-") as tmp:
-        opts = {"quiet": True, "no_warnings": True, "format": "bestaudio/best", "noplaylist": True,
+        opts = {"quiet": True, "no_warnings": True, "noprogress": True, "format": "bestaudio/best", "noplaylist": True,
                 "outtmpl": str(Path(tmp) / "%(id)s.%(ext)s"),
                 "match_filter": yt_dlp.utils.match_filter_func(f"duration <= {int(max_minutes * 60)}")}
         with yt_dlp.YoutubeDL(opts) as y:
@@ -130,9 +144,10 @@ def whisper_transcript(vid: str, max_minutes: float) -> tuple[str | None, str]:
         if not files:
             return None, f"longer than {max_minutes:.0f} min, not transcribed (raise --whisper-max-minutes)"
         model, where = _load_whisper()
-        segments, lang = model.transcribe(str(files[0]), vad_filter=True, beam_size=5)
-        body = as_markdown(list(segments))
-    if not body.strip():
+        segments, lang = model.transcribe(_audio16k(files[0]), vad_filter=True, beam_size=5)
+        segments = list(segments)
+        body = as_markdown(segments)
+    if sum(len(s.text.split()) for s in segments) < 8:        # music or silence: whisper invents "you", "thanks"
         return None, "whisper heard no speech"
     return f"Transcribed {datetime.now():%Y-%m-%d} on this PC by faster-whisper ({WHISPER_MODEL}, {where}, " \
            f"language {lang.language}); the video has no captions.\n\n{body}", ""
