@@ -536,11 +536,22 @@ None of them publishes anything, and none of their scripts was run when they wer
 | `blender-core`, `blender-animation`, `blender-camera-framing`, `blender-rendering` | Animator, Pixel and Producer. **Text only**: their scripts are not installed yet. They need Blender 5.2 LTS or 5.3 | [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills), MIT, by EL4CTEO |
 | `animate-roblox-characters` | Animator: R6/R15 Roblox animation. **Text only**: its scripts and assets are not installed yet. It needs Blender 4.5+, a Blender MCP server and Pillow | [dillydog580/animate-roblox-characters](https://github.com/dillydog580/animate-roblox-characters), MIT, by Roblox Animation Skill Contributors |
 
+### Blotato ContentSkills (added 2026-12-17)
+
+Two skills from [blotato/contentskills](https://github.com/blotato/contentskills) at commit `003a60a6`, MIT, by Blotato. They were changed to read the brief from `brand-brief.md` in this folder instead of the ContentSkills server, and their Blotato scheduling hand-offs were removed (see each `SOURCE.md`). They were picked by running them on short01 and short02; the reports are in `third_party\skills\_contentskills-tests\`.
+
+| Skill | For | Notes |
+| --- | --- | --- |
+| `post-grader` | Writer, before a script goes to the Producer; TikTok and Reels roles for captions | Scores a hook out of 10 (hook is 50%) with the top 3 fixes. Unlike `hookscore.py`, it reads story hooks fairly. It marks fiction down on polarity and share-worthiness, so read 7+ as good for a story |
+| `post-writer` | TikTok and Reels roles | Caption under the platform's hashtag limit that doesn't give away the twist; runs `post-grader` on it. Use with `caption-and-hashtags` for the first comment and alt text |
+
+`brand-brief.md` was drafted from this project's files; lines marked **(guess)** need checking. Tested and not installed: `viral-hooks` (for business posts; repeats `storytelling-hooks` on stories), `repurpose` (always writes LinkedIn and X posts, and its 8/10 gate can't pass on fiction), `brand-brief` (its interview rewrites the whole brief from a template and drops the notes in it). Their adapted copies stay in `third_party\skills\`.
+
 The remote tools that added them cannot write inside `.claude`, so they were delivered to
 `third_party\skills\`. Copy them into place once, from this folder:
 
 ```powershell
-Copy-Item -Recurse -Force third_party\skills\* .claude\skills\
+Get-ChildItem third_party\skills -Directory | Where-Object Name -notin 'viral-hooks','repurpose','brand-brief','_contentskills-tests' | Copy-Item -Destination .claude\skills -Recurse -Force
 ```
 
 Story checkers on their own:
