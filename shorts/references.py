@@ -184,6 +184,11 @@ def main() -> int:
                     help="captionless videos up to this long are transcribed locally with faster-whisper")
     ap.add_argument("--no-whisper", action="store_true", help="skip the local faster-whisper fallback")
     a = ap.parse_args()
+    for stream in (sys.stdout, sys.stderr):              # an emoji in a note's title used to crash the run on a
+        try:                                             # cp1252 console before the note was saved
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
     notes = Path(a.vault) / "Videos"
     if not notes.is_dir():
         print(f"no Videos folder in the vault: {notes}")
