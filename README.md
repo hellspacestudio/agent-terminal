@@ -519,6 +519,40 @@ python .claude\skills\yt-package\title.py --title "your title" --thumb "THUMB TE
 `hookscore.py` is tuned for talking-head and how-to hooks (numbers, "you", stakes). Story-style
 Shorts hooks score low on it by design, so read its score as a hint, not a verdict.
 
+## More third-party skills (added 2026-12-17)
+
+Eight more skill sets from open-source repositories, in `.claude/skills/`. Each folder keeps its
+`LICENSE` and a `SOURCE.md` with the repository, the commit copied and any change made here.
+None of them publishes anything, and none of their scripts was run when they were added.
+
+| Skill | For | Source and licence |
+| --- | --- | --- |
+| `in-this-town-story` | Writer: "In this town" / "In this world" scripts, with `check.mjs` (Node 18+) | [viewgum/in-this-town-story-skill](https://github.com/viewgum/in-this-town-story-skill), CC BY 4.0, by ViewGum |
+| `rules-horror-story` | Writer: rules horror scripts, with `check.mjs` (Node 18+) | [viewgum/rules-horror-story-skill](https://github.com/viewgum/rules-horror-story-skill), CC BY 4.0, by ViewGum |
+| `storytelling-hooks` | Writer: hooks built on six storytelling levers | [yaxeen/storytelling-skills](https://github.com/yaxeen/storytelling-skills), MIT, by Muhammad Yasin |
+| `ffmpeg-skill` | Cutter and Producer: local FFmpeg edits, 9:16 exports, loudness and checks (FFmpeg 6.1+, Python 3.10+) | [kajisho5/ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill), MIT, by kajisho5 |
+| `caption-and-hashtags` | TikTok and Reels roles: caption, hashtags and first comment | [Ootto-AI/claude-content-skills](https://github.com/Ootto-AI/claude-content-skills), MIT, by Ootto (advert removed) |
+| `systematic-debugging` | Every agent: find the root cause before fixing (see CLAUDE.md) | [obra/superpowers](https://github.com/obra/superpowers), MIT, by Jesse Vincent |
+| `blender-core`, `blender-animation`, `blender-camera-framing`, `blender-rendering` | Animator, Pixel and Producer. **Text only**: their scripts are not installed yet. They need Blender 5.2 LTS or 5.3 | [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills), MIT, by EL4CTEO |
+| `animate-roblox-characters` | Animator: R6/R15 Roblox animation. **Text only**: its scripts and assets are not installed yet. It needs Blender 4.5+, a Blender MCP server and Pillow | [dillydog580/animate-roblox-characters](https://github.com/dillydog580/animate-roblox-characters), MIT, by Roblox Animation Skill Contributors |
+
+The remote tools that added them cannot write inside `.claude`, so they were delivered to
+`third_party\skills\`. Copy them into place once, from this folder:
+
+```powershell
+Copy-Item -Recurse -Force third_party\skills\* .claude\skills\
+```
+
+Story checkers on their own:
+
+```powershell
+node .claude\skills\in-this-town-story\check.mjs --seconds 60 my-script.txt
+node .claude\skills\rules-horror-story\check.mjs --seconds 60 my-script.txt
+```
+
+The two viewgum skills are licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
+credit ViewGum and link the repository when you share them; they are used here unchanged.
+
 ## Platforms (Agent Reach)
 
 The review page has a **Platforms** section: YouTube, Twitter/X, Reddit, Instagram, Facebook,

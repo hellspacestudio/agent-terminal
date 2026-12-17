@@ -490,11 +490,24 @@ class Watchdog:
             batch = FAKE_BATCHES[self._scans % len(FAKE_BATCHES)]
             items = [{"title": t, "views": v, "date": date.today().isoformat(), "text": "", "source": "sample data",
                       "url": f"https://www.{p}.com/sample/{slug(t)}"} for t, v, p in batch]
+        resting = self.__dict__.setdefault("_resting", {})   # source -> (until, why): no point asking again yet
         for src in self.cfg.sources if not self.cfg.fake else []:
+            name = src.get('name') or src.get('url') or src.get('query')
+            until, why = resting.get(name, (0.0, ""))
+            if time.time() < until:
+                continue
             try:
                 items += READERS[src["type"]](src)
+                resting.pop(name, None)
             except Exception as e:                        # one broken feed must not stop the others
-                problems.append(f"{src.get('name') or src.get('url') or src.get('query')}: {e}")
+                msg = str(e)
+                # A sign-in only the owner can give, or a block on this network, will not clear in an
+                # hour: say it once, then leave the source alone for a while instead of failing every scan.
+                rest = 24 * 3600 if "NEED_LOGIN" in msg else 6 * 3600 if "UPSTREAM_BROKEN" in msg else 0
+                if rest:
+                    resting[name] = (time.time() + rest, msg)
+                    msg += f" (not asked again for {rest // 3600} h)"
+                problems.append(f"{name}: {msg}")
         seen, unique = set(), []
         for it in items:
             if it["url"] not in seen:

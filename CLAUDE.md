@@ -14,3 +14,10 @@ Repeating the same action over and over when it isn't working is the definition 
 
 Keep everything free: local tools (Blender, the built-in Windows voices) and free plans. Do not
 spend paid credits without the owner's explicit yes.
+
+## Debug before you fix
+
+When a job, script or render fails, follow `.claude/skills/systematic-debugging/SKILL.md`
+(from obra/superpowers, MIT): find the root cause before changing anything, test one hypothesis
+at a time, and after three failed fixes stop and question the approach. This is how the
+"No blind retries" rule above is carried out.

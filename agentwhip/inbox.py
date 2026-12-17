@@ -30,7 +30,7 @@ INBOX, OUTBOX = "inbox", "outbox"
 JOBRUN = Path(__file__).with_name("jobrun.py")
 WORKERS = {   # role in a job -> the agent that runs it
     "commands": ("Runner", "Runs commands sent to the dashboard (from Claude or the command line)", 1800),
-    "video": ("Producer", "Makes the Shorts: narration, Blender stills and renders", 3600),
+    "video": ("Producer", "Makes the Shorts: narration, Blender stills and renders", 7200),  # a 75 s Short is ~1800 frames at ~2 s each
     "animation": ("Animator", "Rigs and animates the characters and sets their 2D faces so they look alive", 1800),
     "dryrun": ("DryRun", "Simulates a job and reports what it would do, without running it", 300),
     "writer": ("Writer", "Rewrites rejected Shorts, researches and replicates your linked accounts and videos, and writes miniseries episodes from series bibles (YouTube captions, then Agent Reach)", 3600),
