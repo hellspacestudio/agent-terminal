@@ -1,0 +1,43 @@
+{"time": "01:57:46", "kind": "INFO", "agent": "-", "role": "-", "message": "Culler on (you confirm with k): twins, agents idle 10 min, agents with 4 kills and nothing finished"}
+{"time": "01:57:46", "kind": "INFO", "agent": "-", "role": "-", "message": "Job inbox on: jobs sent with 'python -m agentwhip.send' run here (Runner, Producer, Animator, DryRun, Writer)"}
+{"time": "01:57:46", "kind": "INFO", "agent": "Runner#1", "role": "commands", "message": "job 20261217-015746-6236 queued: 'Room test job'"}
+{"time": "01:57:49", "kind": "WHIP", "agent": "Runner#1", "role": "commands", "message": "priority x2 for 30s -> 22% of budget (27 u/s)"}
+{"time": "01:57:50", "kind": "INFO", "agent": "Runner#1", "role": "commands", "message": "whip removed, back to normal priority"}
+{"time": "01:57:52", "kind": "KILL", "agent": "Forge#1", "role": "coder", "message": "incinerated (manual): ordered by operator (Uploader)"}
+{"time": "01:57:52", "kind": "REPLACE", "agent": "Forge#2", "role": "coder", "message": "fresh coder spawned, resuming at 4% of 'Implement the login API endpoint'"}
+{"time": "01:57:53", "kind": "INFO", "agent": "-", "role": "-", "message": "auto-incinerate turned OFF"}
+{"time": "01:57:54", "kind": "INFO", "agent": "-", "role": "-", "message": "auto-incinerate turned ON"}
+{"time": "01:57:55", "kind": "CULL", "agent": "Forge#2", "role": "coder", "message": "retired (twin): does the same work as Forge2 (same role, command and tasks); 1 task(s) handed to Forge2. Press u to undo"}
+{"time": "01:57:56", "kind": "RESTORE", "agent": "Forge#2", "role": "coder", "message": "brought back after a cull, with 1 task(s)"}
+{"time": "01:57:57", "kind": "INFO", "agent": "-", "role": "-", "message": "control file refused: whip needs a known agent, got 'Nobody'"}
+{"time": "01:57:58", "kind": "INFO", "agent": "-", "role": "-", "message": "control file refused: unknown command 'pause'"}
+{"time": "01:58:00", "kind": "KILL", "agent": "Sloth#1", "role": "tester", "message": "incinerated (auto): too slow: 1.2 u/s = 8% of its 15 u/s budget (min 40%) for 6s"}
+{"time": "01:58:00", "kind": "REPLACE", "agent": "Sloth#2", "role": "tester", "message": "fresh tester spawned, resuming at 5% of 'Write unit tests for the parser'"}
+{"time": "01:58:00", "kind": "KILL", "agent": "Drift#1", "role": "writer", "message": "incinerated (auto): off-task: output matches task 0% (min 40%, keywords) 3 checks in a row"}
+{"time": "01:58:00", "kind": "REPLACE", "agent": "Drift#2", "role": "writer", "message": "fresh writer spawned, resuming at 6% of 'Draft the release notes'"}
+{"time": "01:58:07", "kind": "KILL", "agent": "Mute#1", "role": "reviewer", "message": "incinerated (auto): stuck: no output for 9s (limit 9s)"}
+{"time": "01:58:07", "kind": "REPLACE", "agent": "Mute#2", "role": "reviewer", "message": "fresh reviewer spawned, resuming at 9% of 'Review the payment module diff'"}
+{"time": "02:03:51", "kind": "INFO", "agent": "-", "role": "-", "message": "Culler on (you confirm with k): twins, agents idle 10 min, agents with 4 kills and nothing finished"}
+{"time": "02:03:51", "kind": "INFO", "agent": "-", "role": "-", "message": "Job inbox on: jobs sent with 'python -m agentwhip.send' run here (Runner, Producer, Animator, DryRun, Writer)"}
+{"time": "02:03:51", "kind": "INFO", "agent": "-", "role": "-", "message": "Review page: open http://127.0.0.1:8771 to watch, comment on and approve the Shorts"}
+{"time": "02:03:51", "kind": "INFO", "agent": "-", "role": "-", "message": "Drop page: open http://127.0.0.1:8770 and drop agent files on it"}
+{"time": "02:04:06", "kind": "KILL", "agent": "Scout#1", "role": "researcher", "message": "incinerated (auto): off-task: output matches task 0% (min 40%, keywords) 3 checks in a row"}
+{"time": "02:04:06", "kind": "REPLACE", "agent": "Scout#2", "role": "researcher", "message": "fresh researcher spawned, resuming at 9% of 'Survey vector database options'"}
+{"time": "02:04:06", "kind": "KILL", "agent": "Drift#1", "role": "writer", "message": "incinerated (auto): off-task: output matches task 0% (min 40%, keywords) 3 checks in a row"}
+{"time": "02:04:06", "kind": "REPLACE", "agent": "Drift#2", "role": "writer", "message": "fresh writer spawned, resuming at 8% of 'Draft the release notes'"}
+{"time": "02:04:07", "kind": "KILL", "agent": "Sloth#1", "role": "tester", "message": "incinerated (auto): too slow: 1.4 u/s = 7% of its 20 u/s budget (min 40%) for 6s"}
+{"time": "02:04:07", "kind": "REPLACE", "agent": "Sloth#2", "role": "tester", "message": "fresh tester spawned, resuming at 5% of 'Write unit tests for the parser'"}
+{"time": "02:04:13", "kind": "KILL", "agent": "Mute#1", "role": "reviewer", "message": "incinerated (auto): stuck: no output for 9s (limit 9s)"}
+{"time": "02:04:13", "kind": "REPLACE", "agent": "Mute#2", "role": "reviewer", "message": "fresh reviewer spawned, resuming at 11% (checkpoint: 10% saved) of 'Review the payment module diff'"}
+{"time": "02:04:33", "kind": "KILL", "agent": "Mute#2", "role": "reviewer", "message": "incinerated (auto): stuck: no output for 9s (limit 9s)"}
+{"time": "02:04:33", "kind": "REPLACE", "agent": "Mute#3", "role": "reviewer", "message": "fresh reviewer spawned, resuming at 24% (checkpoint: 20% saved) of 'Review the payment module diff'"}
+{"time": "02:08:24", "kind": "INFO", "agent": "Runner#1", "role": "commands", "message": "job 20261217-020824-7bb1 queued: 'Room proof job'"}
+{"time": "02:08:24", "kind": "SPAWN", "agent": "Runner#1", "role": "commands", "message": "started task 'Room proof job'"}
+{"time": "02:08:37", "kind": "DONE", "agent": "Runner#1", "role": "commands", "message": "finished 'Room proof job'"}
+{"time": "02:08:47", "kind": "WHIP", "agent": "Drift#2", "role": "writer", "message": "priority x2 for 30s -> 29% of budget (34 u/s)"}
+{"time": "02:09:17", "kind": "INFO", "agent": "Drift#2", "role": "writer", "message": "whip wore off"}
+{"time": "02:09:38", "kind": "KILL", "agent": "Mute#3", "role": "reviewer", "message": "incinerated (manual): ordered by operator (Uploader)"}
+{"time": "02:09:38", "kind": "REPLACE", "agent": "Mute#4", "role": "reviewer", "message": "fresh reviewer spawned, resuming at 55% (checkpoint: 50% saved) of 'Review the payment module diff'"}
+{"time": "02:09:54", "kind": "CULL", "agent": "Forge2#1", "role": "coder", "message": "retired (twin): does the same work as Forge (same role, command and tasks); 1 task(s) handed to Forge. Press u to undo"}
+{"time": "02:10:00", "kind": "RESTORE", "agent": "Forge2#1", "role": "coder", "message": "brought back after a cull, with 1 task(s)"}
+{"time": "02:10:06", "kind": "INFO", "agent": "-", "role": "-", "message": "auto-incinerate turned OFF"}
