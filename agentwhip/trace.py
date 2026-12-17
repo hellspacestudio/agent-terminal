@@ -71,15 +71,26 @@ def main() -> int:
     logs.mkdir(exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     pml, full_csv, out_csv = logs / f"trace-{stamp}.pml", logs / f"trace-{stamp}-all.csv", logs / f"trace-{stamp}.csv"
+    pm = lambda *args, **kw: subprocess.run([str(PROCMON), "/AcceptEula", *args], **kw)   # every call: no EULA dialog
     subprocess.Popen([str(PROCMON), "/AcceptEula", "/Quiet", "/Minimized", "/BackingFile", str(pml)])
-    subprocess.run([str(PROCMON), "/WaitForIdle"], timeout=60)
-    t0 = time.time()
-    p = subprocess.Popen(cmd)
-    code = p.wait()
-    took = time.time() - t0
-    time.sleep(1)
-    subprocess.run([str(PROCMON), "/Terminate"], timeout=120)
-    subprocess.run([str(PROCMON), "/AcceptEula", "/Quiet", "/OpenLog", str(pml), "/SaveAs", str(full_csv)], timeout=600)
+    try:
+        # /WaitForIdle hung for good on 2026-12-16, so wait for the capture file to appear instead.
+        for _ in range(60):
+            if pml.exists() and pml.stat().st_size > 0:
+                break
+            time.sleep(0.5)
+        else:
+            print("Process Monitor did not start capturing within 30 s.")
+            return 4
+        time.sleep(1)
+        t0 = time.time()
+        p = subprocess.Popen(cmd)
+        code = p.wait()
+        took = time.time() - t0
+        time.sleep(1)
+    finally:                                     # never leave a capture running: it grows by MBs a second
+        pm("/Terminate", timeout=120)
+    pm("/Quiet", "/OpenLog", str(pml), "/SaveAs", str(full_csv), timeout=600)
     with full_csv.open(encoding="utf-8-sig", errors="replace") as fh:
         rows = [r for r in csv.DictReader(fh) if r.get("Operation") == "Process Create"]
     mine = children(rows, p.pid)
