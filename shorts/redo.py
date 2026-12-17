@@ -36,9 +36,11 @@ sys.path.insert(0, str(ROOT))
 from agentwhip.review import add_message, load_review, save_review   # noqa: E402
 
 PY = sys.executable
+STORY_WORDS = 180          # the narration voice reads about 150 words a minute: about 70 s
+STORY_CHECK = ROOT / ".claude" / "skills" / "in-this-town-story" / "check.mjs"
 VAULT = Path(r"C:\Hellspace\Viral Research")
 CLAUDE = [Path.home() / ".local" / "bin" / "claude.exe"]
-VERSION_FILES = ["story.json", "lines.json", "short.mp4", "short.blend", "scene.blend", "animated.blend",
+VERSION_FILES = ["story.json", "lines.json", "short.mp4", "frames", "short.blend", "scene.blend", "animated.blend",
                  "timing.json", "animation_report.json", "voice",
                  *[f"line{i}.wav" for i in range(1, 17)], *[f"still{i}.png" for i in range(1, 17)]]
 SHOTS = [   # the shot library in shorts/shots.py
@@ -55,13 +57,21 @@ SHOTS = [   # the shot library in shorts/shots.py
 ]
 RULES = """RULES
 - Write an ORIGINAL story. Learn structure, pacing and hooks from the references; never copy their stories, rules, titles or wording.
-- 8 to 12 narration lines, first person, by a named narrator. 60-90 seconds read aloud: 8-22 words a line.
-- Each line picks ONE shot from this list (shots can repeat; pick what shows the line best):
+- Follow the "In this town / In this world" form (.claude/skills/in-this-town-story, measured on 30 transcripts):
+  - The very first sentence is the rule, alone, 8 to 12 words, and starts "In this world," (the world is the dungeon: say so in the rule). It costs something with a number or a clock in it, and its exact wording leaves one honest gap the hero uses at the end.
+  - A kid who lives there tells it as "I": the rule in the present tense, the story in the past tense. Words a ten-year-old says.
+  - Short sentences of about 7 words, one picture each (never over 16 words).
+  - Plant two to six small details before the trouble and pay every one off.
+  - The trouble starts at about a third of the words with a line like "Until one night," or "Then one Tuesday,".
+  - The idea comes at about two thirds with a sentence starting "That's when I realized".
+  - The twist uses the rule's own wording against it. At the peak, count out loud and say sound words ("Click.").
+  - End on the new normal: a sentence starting "Now", then a last sentence of about 8 words that says the rule again with one thing changed.
+  - Never: a stranger with the answer, a dream, a power nobody mentioned, a moral, an ask to follow, a part two.
+- About {words} words in all (the narration voice reads about 150 words a minute, so this is about 70 seconds).
+- 8 to 14 narration lines; each line holds one to five of those short sentences and is shown with ONE shot from this list (shots can repeat; pick what shows the line best):
 {shots}
 - Each line has "mood": how each character on screen feels, one of neutral, happy, sad, scared, shocked, angry, determined, for "hero" and (if on screen) "brother".
 - "with": ["brother"] puts the brother in hall, walk, square, stairs_down, dark or gate shots.
-- Line 1 is the hook: open with the rule ("In this dungeon, ..." or "If you ..."), a number and "you".
-- Dense, concrete detail; a twist that shows what the rule was hiding; an emotional last line that makes people rewatch.
 - Each caption: the 1-3 most important words of the line in CAPITALS (they get highlighted).
 - Title: at most 50 characters, with a number or a "Never ..." rule. No emoji, no hashtags, no game brand names.
 - Answer every piece of the owner's feedback. Make it meaningfully different from every earlier version: they were not approved.
@@ -177,7 +187,7 @@ STYLE NOTES FROM THE VAULT:
 WHAT THE REFERENCE VIDEOS SAY (transcripts; study their hooks, rules, pacing and endings):
 {references(vault)}
 
-{RULES.format(shots=chr(10).join('  shot ' + s for s in SHOTS))}"""
+{RULES.format(words=STORY_WORDS, shots=chr(10).join('  shot ' + s for s in SHOTS))}"""
 
 
 # ---------------------------------------------------------------- writing and checking
@@ -209,14 +219,33 @@ def problems(story: dict) -> list[str]:
     title, lines = str(story.get("title", "")), story.get("lines")
     if not title or len(title) > 50:
         bad.append(f"the title must be 1-50 characters (it was {len(title)})")
-    if not isinstance(lines, list) or not 8 <= len(lines) <= 12:
-        return bad + ["there must be 8 to 12 lines"]
+    if not isinstance(lines, list) or not 8 <= len(lines) <= 14:
+        return bad + ["there must be 8 to 14 lines"]
     bad += shots.validate(story)
     for i, ln in enumerate(lines, 1):
         words = len(str(ln.get("text", "")).split())
-        if not 4 <= words <= 24:
-            bad.append(f"line {i} has {words} words (allowed 4-24)")
+        if not 4 <= words <= 45:
+            bad.append(f"line {i} has {words} words (allowed 4-45)")
     return bad
+
+
+def story_check(story: dict) -> tuple[list[str], list[str]]:
+    """The in-this-town-story checker (FAILs, WARNs). Its length model reads 264 words a minute; our
+    voice reads about 150, so the length it aims at is given in words: STORY_WORDS."""
+    if not STORY_CHECK.exists():
+        return [], [f"story checker not installed ({STORY_CHECK})"]
+    text = "\n".join(str(ln.get("text", "")) for ln in story.get("lines", []))
+    js = ("import {checkScript} from " + json.dumps(STORY_CHECK.resolve().as_uri()) + "; import {readFileSync} from 'fs';"
+          f"console.log(JSON.stringify(checkScript(readFileSync(0, 'utf8'), {{seconds: {STORY_WORDS * 60 / 264:.0f}}})));")
+    try:
+        r = subprocess.run(["node", "--input-type=module", "-e", js], input=text, capture_output=True, text=True,
+                           encoding="utf-8", timeout=60)
+        rep = json.loads(r.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        return [], [f"story checker did not run ({exc})"]
+    fails = [f"{x['check']}: {x['detail']}" for x in rep["results"] if x["level"] == "FAIL"]
+    warns = [f"{x['check']}: {x['detail']}" for x in rep["results"] if x["level"] == "WARN"]
+    return fails, warns
 
 
 def score(script: str, flag: str, text: str, pattern: str) -> int:
@@ -237,25 +266,31 @@ def write_story(folder: Path, vault: Path, review: dict, old: dict) -> tuple[dic
         except ValueError as exc:
             bad = [f"the reply was not usable JSON ({exc})"]
         hook = title = 0
+        fails = warns = []
+        if not bad:
+            fails, warns = story_check(story)
+            bad = fails
         if not bad:
             for ln in story["lines"]:
                 ln["caption"] = str(ln.get("caption", "")).upper()
             hook = score("yt-script/hookscore.py", "--hook", story["lines"][0]["text"], r"VERDICT\s+(\d+)")
             title = score("yt-package/title.py", "--title", story["title"], r"score\s+(\d+)/100")
-            say(f"attempt {attempt}: '{story['title']}' hook {hook}, title {title}")
-            if best is None or hook > best[1]:
-                best = (story, hook, title)
-            if hook >= 50 and title >= 80:
+            say(f"attempt {attempt}: '{story['title']}' story check 0 FAIL, {len(warns)} WARN; hook {hook}, title {title}")
+            rank = (-len(warns), hook)
+            if best is None or rank > best[3]:
+                best = (story, hook, title, rank)
+            if hook >= 50 and title >= 80 and len(warns) <= 2:
                 return story, hook, title
             bad = ([f"the hook scored {hook}/100 (needs 50+): add a number, 'you', and an open consequence"] if hook < 50 else []) + \
-                  ([f"the title scored {title}/100 (needs 80+): shorter, with a number"] if title < 80 else [])
+                  ([f"the title scored {title}/100 (needs 80+): shorter, with a number"] if title < 80 else []) + \
+                  [f"story checker WARN, {w}" for w in warns]
         else:
             say(f"attempt {attempt} was not usable: {'; '.join(bad)}")
         # a changed second try: tell Claude exactly what was wrong instead of asking the same thing again
         prompt += "\n\nYOUR LAST ANSWER WAS NOT GOOD ENOUGH:\n- " + "\n- ".join(bad) + \
                   ("\nIt was:\n" + json.dumps(story, ensure_ascii=False) if story else "") + "\nFix exactly these problems."
     if best:
-        return best
+        return best[:3]
     raise RuntimeError("Claude's story did not follow the rules twice: " + "; ".join(bad))
 
 
