@@ -1,0 +1,10 @@
+$ python -m agentwhip.scout --config agents.watchdog.toml
+Scout run 2026-12-17 16:38:16: 4 queries, 8 notes already in Outliers/
+Rule: kept when views / channel median >= 3.0; young rule: a video at most 7 days old is kept at >= 1.5
+STOP search 'roblox dungeon story': public lane paused until 18:38: scout Agent Reach youtube subtitle: RuntimeError: Agent Reach RATE_LIMITED: yt-dlp exited 1: ERROR: Unable to download video subtitles for 'en': HTTP Error 429: Too Many Requests | The platform re
+Done in 0.0 min: 0 hits, 0 saved, 0 skipped, 0 public-lane requests. Log: Scout 2026-12-17.md
+
+real	0m0.432s
+user	0m0.000s
+sys	0m0.000s
+exit 0

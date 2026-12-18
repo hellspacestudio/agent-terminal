@@ -63,6 +63,28 @@ channel = "youtube"
 query = "roblox dungeon story"
 max = 15
 
+# "In this world" series and the series around it (in this town, world rules). One request each per scan.
+[[watchdog.sources]]
+type = "agent_reach"
+name = "Agent Reach: in this world"
+channel = "youtube"
+query = "roblox in this world"
+max = 15
+
+[[watchdog.sources]]
+type = "agent_reach"
+name = "Agent Reach: in this town"
+channel = "youtube"
+query = "roblox in this town story"
+max = 15
+
+[[watchdog.sources]]
+type = "agent_reach"
+name = "Agent Reach: world rules"
+channel = "youtube"
+query = "roblox world rules story"
+max = 15
+
 # The other platforms, read through Agent Reach once per scan each (they need a sign-in on the
 # review page's Platforms section first; until then the scan notes "needs login" and carries on).
 [[watchdog.sources]]
@@ -132,8 +154,11 @@ max_new_per_run = 10
 max_channels_per_run = 10      # channel feeds read per run (one request each)
 max_requests = 30              # hard cap per run; the Auditor's 40 an hour is shared with the watchdog
 recheck_days = 7               # a video checked below the ratio is not checked again for this long
-subtitles = true
-subtitle_lang = "en"           # one language: several make yt-dlp fetch several caption tracks
+subtitles = false              # OFF: YouTube answered Agent Reach's subtitle request with HTTP 429 on both tries
+                               # (2026-12-17 15:24 and 16:37, one language, yt-dlp 2026.12.12 up to date), and each
+                               # 429 pauses the WHOLE public lane (the watchdog too) for 30 min, doubling each time.
+                               # Set true to try again later; notes then say "transcript: no" with the reason.
+subtitle_lang = "en"           # the caption language asked for
 max_subtitles_per_run = 3
 subtitle_seconds = 30
 hypothesis = true              # "Why it worked" line by the claude CLI when it is signed in (free on your plan)

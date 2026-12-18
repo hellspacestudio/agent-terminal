@@ -497,7 +497,8 @@ def run(cfg: dict, limit: int | None) -> int:
              "comments_why": "Agent Reach's YouTube channel has no comments action (its actions are read, search, "
                              "subtitle, transcribe)",
              "sources": "Agent Reach youtube search (views, channel ID), youtube read (title, channel, date, likes, "
-                        "description), youtube subtitle; channel's public RSS feed (recent uploads' views"
+                        "description)" + (", youtube subtitle" if h.get("opening") else "")
+                        + "; channel's public RSS feed (recent uploads' views"
                         + (", this video's publish time and thumbnail)" if h["feed"] else ")")}
         v["missing"] = {"subscribers": "Agent Reach's youtube search and read return no subscriber count",
                         "comments_count": "Agent Reach's youtube search and read return no comment count"}

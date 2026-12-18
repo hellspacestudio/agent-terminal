@@ -1,0 +1,13 @@
+$ python -m agentwhip.scout --config agents.watchdog.toml --check
+Outliers notes: 8 in \\?\C:\Hellspace\Viral Research\Outliers
+video_id        ratio  result problems / note
+cVXhdjCYU0I     74.89  PASS   - | In this Town In this world Roblox Stories Compilation 📚 (cVXhdjCYU0I).md
+HNlaYYomTuU     87.31  PASS   - | In This Town... Roblox Stories Compilation (HNlaYYomTuU).md
+gtTaM68XWqg     49.54  PASS   - | In This World Best Roblox Full Story Animation Collection part 09 (gtTaM68XWqg).md
+62lDQJujib8      7.26  PASS   - | In This World Best Roblox Full Story Animation Collection part 11 (62lDQJujib8).md
+NFM2jpgQ99I      7.53  PASS   - | In This World Best Roblox Full Story Animation Collection part 13 (NFM2jpgQ99I).md
+iRja8V3yjjQ     13.91  PASS   - | Roblox Dungeon Quest Movie The Curse (iRja8V3yjjQ).md
+lvSSemhix8k     43.41  PASS   - | The Downfall of Dungeon Quest (lvSSemhix8k).md
+54mnfwJJdnE     11.34  PASS   - | What If the WHOLE WORLD Became Roblox 😱 (54mnfwJJdnE).md
+CHECK PASS
+exit 0

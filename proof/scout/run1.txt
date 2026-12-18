@@ -1,0 +1,82 @@
+$ python -m agentwhip.scout --config agents.watchdog.toml
+Scout run 2026-12-17 16:25:31: 4 queries, 0 notes already in Outliers/
+Rule: kept when views / channel median >= 3.0; young rule: a video at most 7 days old is kept at >= 1.5
+search 'roblox dungeon story': 8 hits
+  [auditor] scout Agent Reach youtube search: waiting 27 s for the next public slot
+search 'roblox in this town story': 8 hits
+  [auditor] scout Agent Reach youtube search: waiting 31 s for the next public slot
+search 'roblox in this world story': 8 hits
+  [auditor] scout Agent Reach youtube search: waiting 29 s for the next public slot
+search 'roblox world rules story': 8 hits
+  [auditor] scout channel feed UCQEjUMa3F-Em5o_JLx4PFqg: waiting 23 s for the next public slot
+below  hwUjE71i3x0 0.86x  ESCAPE the DUNGEON Obby in Roblox! We Found a GIANT DRAGON! 😱
+  [auditor] scout channel feed UC1sELGmy5jp5fQUugmuYlXQ: waiting 42 s for the next public slot
+below  nHW7oH_kZd4 1.91x  MINECRAFT DUNGEONS II | Official Launch Trailer
+  [auditor] scout channel feed UC8qNcrcCOpYIsWWwkX9mDGQ: waiting 34 s for the next public slot
+below  C4EoA9Yt3nY 1.56x  Breaking Every Rule In The Strictest Roblox Game
+  [auditor] scout channel feed UCAC8vUH_ApYDppT_bEP-gcw: waiting 36 s for the next public slot
+KEEP 54mnfwJJdnE 11.34x  What If the WHOLE WORLD Became Roblox? 😱
+  [auditor] scout channel feed UC8mVT9CWrRDiHnuLEFTbQyQ: waiting 26 s for the next public slot
+KEEP cVXhdjCYU0I 74.89x  In this Town / In this world Roblox Stories Compilation 📚
+  [auditor] scout channel feed UC8gew-znaaBaCwq8rgSscgg: waiting 26 s for the next public slot
+below  CB2aoMPP2dU 0.55x  In This Town Roblox Stories Compilation (#1)
+  [auditor] scout channel feed UCggAyz1cx3S4o1allXEjbZA: waiting 28 s for the next public slot
+KEEP gtTaM68XWqg 49.54x  In This World Best Roblox Full Story Animation Collection part #09
+  [auditor] scout channel feed UCKL1PQmJZCFjLVZJSo_bs2Q: waiting 40 s for the next public slot
+KEEP lvSSemhix8k 43.41x  The Downfall of Dungeon Quest
+  [auditor] scout channel feed UCbzGSJcaYRHAFlRQDTZU9OA: waiting 38 s for the next public slot
+KEEP HNlaYYomTuU 87.3x  In This Town... Roblox Stories Compilation
+  [auditor] scout channel feed UCLpltMWJOwEvKeYjTUX19fQ: waiting 86 s for the next public slot
+KEEP iRja8V3yjjQ 13.91x  Roblox Dungeon Quest Movie "The Curse"
+below  9hYRNQY8qRc 0.2x  In This Town Roblox Stories Compilation (#2)
+below  ZvE9HG9Wgko 0.16x  In This Town Roblox Stories Compilation (#9)
+KEEP NFM2jpgQ99I 7.53x  In This World Best Roblox Full Story Animation Collection part #13
+KEEP 62lDQJujib8 7.26x  In This World Best Roblox Full Story Animation Collection part #11
+below  ElptDFEr6bY 0.82x  The Story of Dungeon Quest
+  [auditor] scout Agent Reach youtube read: waiting 39 s for the next public slot
+  [auditor] scout Agent Reach youtube read: waiting 20 s for the next public slot
+  [auditor] scout Agent Reach youtube read: waiting 26 s for the next public slot
+  [auditor] scout Agent Reach youtube read: waiting 24 s for the next public slot
+  [auditor] scout Agent Reach youtube read: waiting 34 s for the next public slot
+  [auditor] scout Agent Reach youtube read: waiting 38 s for the next public slot
+  [auditor] scout Agent Reach youtube read: waiting 19 s for the next public slot
+  [auditor] scout Agent Reach youtube read: waiting 29 s for the next public slot
+  [auditor] scout Agent Reach youtube subtitle: waiting 25 s for the next public slot
+STOP subtitle HNlaYYomTuU: scout Agent Reach youtube subtitle: RuntimeError: Agent Reach RATE_LIMITED: yt-dlp exited 1: ERROR: Unable to download video subtitles for 'en': HTTP Error 429: Too Many Requests | The platform reported a rate limit. Reach pauses this channel; respect retry_after_seconds and do not switch backends.
+SAVED In This Town... Roblox Stories Compilation (HNlaYYomTuU).md
+SAVED In this Town In this world Roblox Stories Compilation 📚 (cVXhdjCYU0I).md
+SAVED In This World Best Roblox Full Story Animation Collection part 09 (gtTaM68XWqg).md
+SAVED The Downfall of Dungeon Quest (lvSSemhix8k).md
+SAVED Roblox Dungeon Quest Movie The Curse (iRja8V3yjjQ).md
+SAVED What If the WHOLE WORLD Became Roblox 😱 (54mnfwJJdnE).md
+SAVED In This World Best Roblox Full Story Animation Collection part 13 (NFM2jpgQ99I).md
+SAVED In This World Best Roblox Full Story Animation Collection part 11 (62lDQJujib8).md
+Done in 12.7 min: 31 hits, 8 saved, 23 skipped, 23 public-lane requests. Log: Scout 2026-12-17.md
+  skipped: hwUjE71i3x0 "ESCAPE the DUNGEON Obby in Roblox! We Found a GIANT DRAGON! 😱" - below ratio: 0.86x (views 2,128,049 / median 2,464,981 of 15 uploads)
+  skipped: nHW7oH_kZd4 "MINECRAFT DUNGEONS II | Official Launch Trailer" - below ratio: 1.91x (views 1,891,617 / median 990,882 of 15 uploads)
+  skipped: C4EoA9Yt3nY "Breaking Every Rule In The Strictest Roblox Game" - below ratio: 1.56x (views 1,883,673 / median 1,204,138 of 15 uploads)
+  skipped: CB2aoMPP2dU "In This Town Roblox Stories Compilation (#1)" - below ratio: 0.55x (views 1,245,673 / median 2,267,336 of 15 uploads)
+  skipped: cKdCglbtgGI "In this World / town Roblox Story Compilation (NEW STORIES)" - not checked: 10 channel lookups per run reached (next run)
+  skipped: 9hYRNQY8qRc "In This Town Roblox Stories Compilation (#2)" - below ratio: 0.2x (views 455,004 / median 2,267,336 of 15 uploads)
+  skipped: ZjevJcMNo4Y "In This World Roblox Animation Stories Compilation" - not checked: 10 channel lookups per run reached (next run)
+  skipped: ZvE9HG9Wgko "In This Town Roblox Stories Compilation (#9)" - below ratio: 0.16x (views 368,759 / median 2,267,336 of 15 uploads)
+  skipped: Ejg7VChw5SM "THE BEST Full Beginner Guide In Conquer The World WW2 | Roblox" - not checked: 10 channel lookups per run reached (next run)
+  skipped: eLXo8k5j0Ec "I Found the Best New ROBLOX WW2 Game! (HOI4 But Roblox)" - not checked: 10 channel lookups per run reached (next run)
+  skipped: YtS15tDSZ1o "How To Make Viral Roblox Stories For Free (Full Guide)" - not checked: 10 channel lookups per run reached (next run)
+  skipped: fSNkpmrLH7I "This New Roblox Strategy Game Allows You To Conquer the ENTIRE World?!" - not checked: 10 channel lookups per run reached (next run)
+  skipped: pTCsKhGMugA "1 HOUR In This World / In This Town Roblox Story Animation Compilation!" - not checked: 10 channel lookups per run reached (next run)
+  skipped: nzCjh4QEo24 "In This Town, Every Rule Is DEADLY..😨 | Roblox Stories Compilation" - not checked: 10 channel lookups per run reached (next run)
+  skipped: eSgAF00pUfk "In This World/Town Roblox Short Stories Compilation(1 Hour Extended)" - not checked: 10 channel lookups per run reached (next run)
+  skipped: kL6g4iGoXKs "In this Town / In this world Roblox Stories Compilation" - not checked: 10 channel lookups per run reached (next run)
+  skipped: AIH3pvRxTYs "In this Town Roblox Stories Compilation | Disnats Official - Part 3" - not checked: 10 channel lookups per run reached (next run)
+  skipped: 5nwY9iCz9kE "1 HOUR In This Town Roblox Stories Compilation" - not checked: 10 channel lookups per run reached (next run)
+  skipped: ElptDFEr6bY "The Story of Dungeon Quest" - below ratio: 0.82x (views 18,980 / median 23,239 of 15 uploads)
+  skipped: h0ZeqXV3fco "In My World, Every Rule Is WEIRD..😳 | Roblox Stories Compilation" - not checked: 10 channel lookups per run reached (next run)
+  skipped: wPvlUpc06TA "Adventure story BOSS RUSH DUNGEON" - not checked: 10 channel lookups per run reached (next run)
+  skipped: OxbsXH8npHA "Dungeon Brawl || Adventure Story" - not checked: 10 channel lookups per run reached (next run)
+  skipped: hp1ydv1Hnfs "Roblox: Adventure Story! 20: Overgrown Grotto Normal Dungeon!" - not checked: 10 channel lookups per run reached (next run)
+
+real	12m45.132s
+user	0m0.000s
+sys	0m0.000s
+exit 0
